@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "installCommand": "echo 'Flutter is installed by scripts/vercel_build.sh'",
+  "buildCommand": "bash scripts/vercel_build.sh",
+  "outputDirectory": "build/web",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
