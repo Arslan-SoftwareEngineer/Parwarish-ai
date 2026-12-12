@@ -118,11 +118,11 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
       case 'voice':
         return AppTheme.electricBlue;
       case 'camera':
-        return const Color(0xFFF97316);
+        return AppTheme.rewardAccentDeep;
       case 'breathe':
-        return const Color(0xFF10B981);
+        return AppTheme.success;
       default:
-        return const Color(0xFF6A11CB);
+        return AppTheme.parentPrimary;
     }
   }
 
@@ -141,8 +141,10 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.scaffoldBackground,
+    return Theme(
+      data: AppTheme.parentOverlay(Theme.of(context)),
+      child: Scaffold(
+      backgroundColor: AppTheme.parentBackground,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 1,
@@ -228,7 +230,7 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
                           value: '${logs.length}',
                           icon: Icons.checklist_rounded,
                           gradient: AppTheme.purpleBlueGradient,
-                          shadowColor: const Color(0xFF6A11CB).withOpacity(0.25),
+                          shadowColor: AppTheme.parentPrimary.withOpacity(0.25),
                           onTap: () => _showLessonsDetail(logs),
                         ),
                       ),
@@ -241,7 +243,7 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
                           value: '${realTimeStreak}d',
                           icon: Icons.local_fire_department_rounded,
                           gradient: AppTheme.orangePinkGradient,
-                          shadowColor: AppTheme.primaryPink.withOpacity(0.25),
+                          shadowColor: AppTheme.childPrimary.withOpacity(0.25),
                           onTap: () => _showStreakDetail(realTimeStreak),
                         ),
                       ),
@@ -254,11 +256,11 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
                           value: '$displayStruggles',
                           icon: Icons.flag_rounded,
                           gradient: const LinearGradient(
-                            colors: [Color(0xFFEF4444), Color(0xFFF97316)],
+                            colors: [AppTheme.gentleAlert, AppTheme.rewardAccentDeep],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
-                          shadowColor: const Color(0xFFEF4444).withOpacity(0.25),
+                          shadowColor: AppTheme.gentleAlert.withOpacity(0.25),
                           onTap: () => _showStrugglesDetail(displayStruggles, logs),
                         ),
                       ),
@@ -303,22 +305,22 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
                                 color: AppTheme.electricBlue,
                               ),
                             ),
-                            Container(width: 1, height: 40, color: AppTheme.scaffoldBackground),
+                            Container(width: 1, height: 40, color: AppTheme.parentBackground),
                             Expanded(
                               child: _buildDistributionItem(
                                 title: 'Camera',
                                 count: cameraCount,
                                 icon: Icons.camera_alt_rounded,
-                                color: const Color(0xFFF97316),
+                                color: AppTheme.rewardAccentDeep,
                               ),
                             ),
-                            Container(width: 1, height: 40, color: AppTheme.scaffoldBackground),
+                            Container(width: 1, height: 40, color: AppTheme.parentBackground),
                             Expanded(
                               child: _buildDistributionItem(
                                 title: 'Breathe',
                                 count: breatheCount,
                                 icon: Icons.air_rounded,
-                                color: const Color(0xFF10B981),
+                                color: AppTheme.success,
                               ),
                             ),
                           ],
@@ -481,8 +483,8 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
                                         const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
                                       color: log.struggleCount > 0
-                                          ? const Color(0xFFFEF2F2)
-                                          : const Color(0xFFF0FDF4),
+                                          ? AppTheme.gentleAlertLight
+                                          : AppTheme.successLight,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
@@ -493,8 +495,8 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
                                         fontSize: 9,
                                         fontWeight: FontWeight.w700,
                                         color: log.struggleCount > 0
-                                            ? const Color(0xFFDC2626)
-                                            : const Color(0xFF16A34A),
+                                            ? AppTheme.gentleAlert
+                                            : AppTheme.successDark,
                                       ),
                                     ),
                                   ),
@@ -515,6 +517,7 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
           );
         },
       ),
+    ),
     );
   }
 
@@ -601,10 +604,10 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF3E8FF),
+                    color: AppTheme.parentTint,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(Icons.checklist_rounded, color: Color(0xFF7C3AED), size: 24),
+                  child: const Icon(Icons.checklist_rounded, color: AppTheme.parentPrimary, size: 24),
                 ),
                 const SizedBox(width: 14),
                 const Column(
@@ -627,7 +630,7 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6A11CB),
+                  backgroundColor: AppTheme.parentPrimary,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: () => Navigator.pop(ctx),
@@ -658,10 +661,10 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7ED),
+                    color: AppTheme.rewardAccentSoft,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(Icons.local_fire_department_rounded, color: Color(0xFFF97316), size: 24),
+                  child: const Icon(Icons.local_fire_department_rounded, color: AppTheme.rewardAccentDeep, size: 24),
                 ),
                 const SizedBox(width: 14),
                 const Column(
@@ -674,7 +677,7 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
               ],
             ),
             const SizedBox(height: 20),
-            Text('🔥 $streak Days Consecutive Routine Streak!', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFFEA580C))),
+            Text('🔥 $streak Days Consecutive Routine Streak!', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppTheme.rewardAccentDeep)),
             const SizedBox(height: 8),
             const Text('Daily participation builds predictability and emotional security for children. Keep this positive habit going!', style: TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.4)),
             const SizedBox(height: 20),
@@ -682,7 +685,7 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEA580C),
+                  backgroundColor: AppTheme.rewardAccentDeep,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: () => Navigator.pop(ctx),
@@ -713,10 +716,10 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF2F2),
+                    color: AppTheme.gentleAlertLight,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(Icons.flag_rounded, color: Color(0xFFEF4444), size: 24),
+                  child: const Icon(Icons.flag_rounded, color: AppTheme.gentleAlert, size: 24),
                 ),
                 const SizedBox(width: 14),
                 const Column(
@@ -737,7 +740,7 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEF4444),
+                  backgroundColor: AppTheme.gentleAlert,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: () => Navigator.pop(ctx),
@@ -777,7 +780,7 @@ class _ParentAnalyticsViewState extends State<ParentAnalyticsView> {
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6A11CB),
+                  backgroundColor: AppTheme.parentPrimary,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: () => Navigator.pop(ctx),

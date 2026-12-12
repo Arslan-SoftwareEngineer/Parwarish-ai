@@ -68,7 +68,7 @@ class _ParentSettingsScreenState extends State<ParentSettingsScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.gentleAlert),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Reset', style: TextStyle(color: Colors.white)),
           ),
@@ -210,11 +210,12 @@ class _ParentSettingsScreenState extends State<ParentSettingsScreen> {
                   spacing: 10,
                   runSpacing: 10,
                   children: [
-                    _buildColorCard(AppColorScheme.orange, 'Orange', AppTheme.primaryOrange, currentScheme == AppColorScheme.orange),
-                    _buildColorCard(AppColorScheme.blue, 'Blue', const Color(0xFF3B82F6), currentScheme == AppColorScheme.blue),
-                    _buildColorCard(AppColorScheme.green, 'Mint', const Color(0xFF10B981), currentScheme == AppColorScheme.green),
-                    _buildColorCard(AppColorScheme.purple, 'Lavender', const Color(0xFF8B5CF6), currentScheme == AppColorScheme.purple),
-                    _buildColorCard(AppColorScheme.pink, 'Pink', const Color(0xFFEC4899), currentScheme == AppColorScheme.pink),
+                    _buildColorCard(AppColorScheme.teal, isUrdu ? 'فیروزی' : 'Lagoon', AppTheme.childPrimary, currentScheme == AppColorScheme.teal),
+                    _buildColorCard(AppColorScheme.orange, 'Orange', AppTheme.getPrimaryColor(AppColorScheme.orange), currentScheme == AppColorScheme.orange),
+                    _buildColorCard(AppColorScheme.blue, 'Blue', AppTheme.getPrimaryColor(AppColorScheme.blue), currentScheme == AppColorScheme.blue),
+                    _buildColorCard(AppColorScheme.green, 'Mint', AppTheme.getPrimaryColor(AppColorScheme.green), currentScheme == AppColorScheme.green),
+                    _buildColorCard(AppColorScheme.purple, 'Lavender', AppTheme.getPrimaryColor(AppColorScheme.purple), currentScheme == AppColorScheme.purple),
+                    _buildColorCard(AppColorScheme.pink, 'Pink', AppTheme.getPrimaryColor(AppColorScheme.pink), currentScheme == AppColorScheme.pink),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -364,7 +365,7 @@ class _ParentSettingsScreenState extends State<ParentSettingsScreen> {
                                       ? Icons.warning_amber_rounded
                                       : Icons.notifications_rounded,
                                   color: n.type == 'settings_access_attempt'
-                                      ? Colors.amber.shade700
+                                      ? AppTheme.rewardAccentDeep
                                       : primaryColor,
                                 ),
                                 const SizedBox(width: 12),

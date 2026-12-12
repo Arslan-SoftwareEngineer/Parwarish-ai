@@ -233,7 +233,7 @@ class _ChildLoginScreenState extends State<ChildLoginScreen> {
     final isParent = widget.isParentLogin;
     final primaryGradient =
         isParent ? AppTheme.purpleBlueGradient : AppTheme.orangePinkGradient;
-    final accentColor = isParent ? const Color(0xFF6A11CB) : AppTheme.primaryPink;
+    final accentColor = isParent ? AppTheme.parentPrimary : AppTheme.childPrimary;
 
     return ValueListenableBuilder<String>(
       valueListenable: LocalizationService.instance.currentLocale,

@@ -338,7 +338,7 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
                   onPressed: isUsed ? null : () => _onTapWord(word),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isUsed ? Colors.grey.shade200 : Colors.white,
-                    foregroundColor: const Color(0xFF5B21B6),
+                    foregroundColor: AppTheme.childPrimaryDark,
                     elevation: isUsed ? 0 : 4,
                     padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
                     shape: RoundedRectangleBorder(

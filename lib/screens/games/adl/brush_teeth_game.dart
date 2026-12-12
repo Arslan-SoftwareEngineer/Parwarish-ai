@@ -211,7 +211,7 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF0FDF4),
+      backgroundColor: AppTheme.childBackground,
       body: Stack(
         children: [
           // Background Gradient Ambience

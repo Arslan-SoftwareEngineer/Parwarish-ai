@@ -201,7 +201,7 @@ class _CompanionPetWidgetState extends State<CompanionPetWidget> with SingleTick
               width: 14,
               height: widget.isHappy ? 10 : 16,
               decoration: const BoxDecoration(
-                color: Color(0xFF1E293B),
+                color: AppTheme.textPrimary,
                 shape: BoxShape.circle,
               ),
             ),
@@ -213,7 +213,7 @@ class _CompanionPetWidgetState extends State<CompanionPetWidget> with SingleTick
               width: 14,
               height: widget.isHappy ? 10 : 16,
               decoration: const BoxDecoration(
-                color: Color(0xFF1E293B),
+                color: AppTheme.textPrimary,
                 shape: BoxShape.circle,
               ),
             ),

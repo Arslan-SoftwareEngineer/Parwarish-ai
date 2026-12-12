@@ -83,7 +83,7 @@ class _EmotionMirrorGameState extends State<EmotionMirrorGame> with SingleTicker
             color: Colors.white,
             borderRadius: BorderRadius.circular(22),
             boxShadow: AppTheme.softCardShadow,
-            border: Border.all(color: AppTheme.primaryOrange.withValues(alpha: 0.35), width: 2),
+            border: Border.all(color: AppTheme.childPrimary.withValues(alpha: 0.35), width: 2),
           ),
           child: Row(
             children: [
@@ -91,7 +91,7 @@ class _EmotionMirrorGameState extends State<EmotionMirrorGame> with SingleTicker
                 padding: const EdgeInsets.all(10),
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: AppTheme.sunshineGradient,
+                  gradient: AppTheme.childGradient,
                 ),
                 child: const Icon(Icons.face_retouching_natural_rounded, color: Colors.white, size: 24),
               ),
@@ -125,7 +125,7 @@ class _EmotionMirrorGameState extends State<EmotionMirrorGame> with SingleTicker
                   height: 220 + (_pulseController.value * 16),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppTheme.amberGold.withValues(alpha: 0.2 + (_pulseController.value * 0.15)),
+                    color: AppTheme.childPrimaryLight.withValues(alpha: 0.2 + (_pulseController.value * 0.15)),
                   ),
                 );
               },
@@ -136,18 +136,18 @@ class _EmotionMirrorGameState extends State<EmotionMirrorGame> with SingleTicker
               height: 210,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: AppTheme.amberGold, width: 4),
-                boxShadow: AppTheme.heavyShadow(AppTheme.primaryOrange, opacity: 0.35, blur: 20),
+                border: Border.all(color: AppTheme.childPrimaryLight, width: 4),
+                boxShadow: AppTheme.heavyShadow(AppTheme.childPrimary, opacity: 0.35, blur: 20),
               ),
               clipBehavior: Clip.antiAlias,
               child: _isCameraInitialized && CameraService.instance.controller != null
                   ? CameraPreview(CameraService.instance.controller!)
                   : Container(
-                      color: const Color(0xFF1E293B),
+                      color: AppTheme.textPrimary,
                       child: const Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.face_rounded, color: AppTheme.yellowAccent, size: 60),
+                          Icon(Icons.face_rounded, color: AppTheme.childPrimaryLight, size: 60),
                           SizedBox(height: 8),
                           Text(
                             'Mirror Active',
@@ -176,7 +176,7 @@ class _EmotionMirrorGameState extends State<EmotionMirrorGame> with SingleTicker
                   ),
                   Text(
                     '${(_joyProgress * 100).toInt()}%',
-                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.primaryOrange),
+                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.childPrimary),
                   ),
                 ],
               ),
@@ -186,7 +186,7 @@ class _EmotionMirrorGameState extends State<EmotionMirrorGame> with SingleTicker
                 child: LinearProgressIndicator(
                   value: _joyProgress,
                   minHeight: 14,
-                  backgroundColor: const Color(0xFFE2E8F0),
+                  backgroundColor: AppTheme.borderSoft,
                   valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.amberGold),
                 ),
               ),
@@ -205,7 +205,7 @@ class _EmotionMirrorGameState extends State<EmotionMirrorGame> with SingleTicker
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.primaryOrange,
+            backgroundColor: AppTheme.childPrimary,
             padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             elevation: 4,

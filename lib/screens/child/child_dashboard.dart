@@ -483,7 +483,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
         SnackBar(
           content: Text('🎉 Schedule auto-marked: $name completed!'),
           duration: const Duration(seconds: 2),
-          backgroundColor: const Color(0xFF10B981),
+          backgroundColor: AppTheme.success,
         ),
       );
     }
@@ -682,11 +682,11 @@ class _ChildDashboardState extends State<ChildDashboard> {
 
   Color get _petMoodColor {
     if (_completedDailyActivities == 0) {
-      return const Color(0xFF64748B);
+      return AppTheme.textSecondary;
     } else if (_completedDailyActivities < _assignedDailyActivities) {
-      return const Color(0xFFF59E0B);
+      return AppTheme.rewardAccentDeep;
     } else {
-      return const Color(0xFF10B981);
+      return AppTheme.success;
     }
   }
 
@@ -725,7 +725,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.primaryPink.withOpacity(0.35),
+                      color: AppTheme.childPrimary.withOpacity(0.35),
                       blurRadius: 18,
                       offset: const Offset(0, 6),
                     ),
@@ -756,16 +756,16 @@ class _ChildDashboardState extends State<ChildDashboard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
+                  color: AppTheme.successLight,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                  border: Border.all(color: AppTheme.successBorder),
                 ),
                 child: const Text(
                   '🌟 Champion Explorer',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF15803D),
+                    color: AppTheme.successDark,
                   ),
                 ),
               ),
@@ -798,7 +798,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppTheme.textSecondary,
-                  side: const BorderSide(color: Color(0xFFE2E8F0)),
+                  side: const BorderSide(color: AppTheme.borderSoft),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                 ),
@@ -884,10 +884,10 @@ class _ChildDashboardState extends State<ChildDashboard> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF6A11CB).withOpacity(0.12),
+                      color: AppTheme.childPrimary.withOpacity(0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.shield_rounded, color: Color(0xFF6A11CB), size: 24),
+                    child: const Icon(Icons.shield_rounded, color: AppTheme.childPrimary, size: 24),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -906,20 +906,20 @@ class _ChildDashboardState extends State<ChildDashboard> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF3C7),
+                        color: AppTheme.rewardAccentSoft,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFFCD34D)),
+                        border: Border.all(color: AppTheme.rewardAccent),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.notifications_active_rounded, color: Color(0xFFD97706), size: 18),
+                          const Icon(Icons.notifications_active_rounded, color: AppTheme.rewardAccentDeep, size: 18),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               isUrdu
                                   ? 'والدین کو الرٹ بھیج دیا گیا ہے۔ سیٹنگز تبدیل کرنے کے لیے پیرنٹ لاگ ان درج کریں۔'
                                   : 'Parent app notified. Enter parent credentials to authorize setting changes.',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.amber.shade900),
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.onRewardAccent),
                             ),
                           ),
                         ],
@@ -955,7 +955,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                       const SizedBox(height: 8),
                       Text(
                         errorMsg!,
-                        style: const TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: AppTheme.gentleAlert, fontSize: 12, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ],
@@ -969,7 +969,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                 ElevatedButton(
                   key: const Key('parent_gate_unlock_btn'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6A11CB),
+                    backgroundColor: AppTheme.childPrimary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: () {
@@ -1010,7 +1010,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Row(
             children: [
-              Icon(Icons.shield_rounded, color: Color(0xFF6A11CB)),
+              Icon(Icons.shield_rounded, color: AppTheme.childPrimary),
               SizedBox(width: 8),
               Text('Parent Authorization', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ],
@@ -1040,7 +1040,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6A11CB),
+                backgroundColor: AppTheme.childPrimary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () async {
@@ -1096,9 +1096,9 @@ class _ChildDashboardState extends State<ChildDashboard> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             margin: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF7ED),
+              color: AppTheme.rewardAccentSoft,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFFFEDD5)),
+              border: Border.all(color: AppTheme.rewardAccentLight),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1111,7 +1111,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFFEA580C),
+                    color: AppTheme.rewardAccentDeep,
                   ),
                 ),
               ],
@@ -1144,7 +1144,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w900,
-                    color: AppTheme.primaryOrange,
+                    color: AppTheme.childPrimaryDark,
                   ),
                 ),
               ),
@@ -1167,7 +1167,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.primaryPink.withOpacity(0.3),
+                      color: AppTheme.childPrimary.withOpacity(0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -1224,7 +1224,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
           onTap: (index) => setState(() => _currentTabIndex = index),
           backgroundColor: Colors.white,
           elevation: 0,
-          selectedItemColor: const Color(0xFF6A11CB),
+          selectedItemColor: AppTheme.childPrimary,
           unselectedItemColor: AppTheme.textLight,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
           unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
@@ -1263,14 +1263,14 @@ class _ChildDashboardState extends State<ChildDashboard> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: (isGoalMet || isCelebrating ? AppTheme.primaryPink : const Color(0xFF6A11CB))
+            color: (isGoalMet || isCelebrating ? AppTheme.primaryPink : AppTheme.childPrimary)
                 .withOpacity(0.12),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
         ],
         border: Border.all(
-          color: isGoalMet || isCelebrating ? const Color(0xFFFFD166) : Colors.transparent,
+          color: isGoalMet || isCelebrating ? AppTheme.rewardAccent : Colors.transparent,
           width: 2,
         ),
       ),
@@ -1281,7 +1281,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
             width: 90,
             height: 90,
             decoration: BoxDecoration(
-              color: isGoalMet || isCelebrating ? const Color(0xFFFFFBEB) : const Color(0xFFF3E8FF),
+              color: isGoalMet || isCelebrating ? AppTheme.rewardAccentSoft : AppTheme.childTint,
               shape: BoxShape.circle,
             ),
             child: ClipOval(
@@ -1293,7 +1293,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                     child: Icon(
                       isGoalMet || isCelebrating ? Icons.star_rounded : Icons.pets_rounded,
                       size: 46,
-                      color: isGoalMet || isCelebrating ? const Color(0xFFF59E0B) : const Color(0xFF6A11CB),
+                      color: isGoalMet || isCelebrating ? AppTheme.rewardAccentDeep : AppTheme.childPrimary,
                     ),
                   );
                 },
@@ -1355,7 +1355,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                     height: 8,
                     child: LinearProgressIndicator(
                       value: _petEnergyProgress,
-                      backgroundColor: const Color(0xFFF1F5F9),
+                      backgroundColor: AppTheme.mutedSurface,
                       valueColor: AlwaysStoppedAnimation<Color>(_petMoodColor),
                     ),
                   ),
@@ -1411,16 +1411,16 @@ class _ChildDashboardState extends State<ChildDashboard> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
+                color: AppTheme.successLight,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFBBF7D0)),
+                border: Border.all(color: AppTheme.successBorder),
               ),
               child: Text(
                 '${lessons.length} Goals',
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF16A34A),
+                  color: AppTheme.successDark,
                 ),
               ),
             ),
@@ -1499,7 +1499,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                                   style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF6A11CB),
+                                    color: AppTheme.childPrimary,
                                   ),
                                 ),
                               ),
@@ -1544,7 +1544,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
+                color: AppTheme.rewardAccentSoft,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -1552,7 +1552,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFD97706),
+                  color: AppTheme.rewardAccentDeep,
                 ),
               ),
             ),
@@ -1573,10 +1573,10 @@ class _ChildDashboardState extends State<ChildDashboard> {
                 decoration: BoxDecoration(
                   color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: game.themeColor.withOpacity(0.2), width: 1.5),
+                  border: Border.all(color: AppTheme.childPrimary.withOpacity(0.2), width: 1.5),
                   boxShadow: [
                     BoxShadow(
-                      color: game.themeColor.withOpacity(0.08),
+                      color: AppTheme.childPrimary.withOpacity(0.08),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -1589,7 +1589,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                       height: 54,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [game.themeColor.withOpacity(0.7), game.themeColor],
+                          colors: [AppTheme.childPrimary.withOpacity(0.7), AppTheme.childPrimary],
                         ),
                         borderRadius: BorderRadius.circular(18),
                       ),
@@ -1621,7 +1621,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: game.skillCategoryInfo.color.withValues(alpha: 0.12),
+                              color: AppTheme.childPrimaryDark.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -1631,7 +1631,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
-                                color: game.skillCategoryInfo.color,
+                                color: AppTheme.childPrimaryDark,
                               ),
                             ),
                           ),
@@ -1642,12 +1642,12 @@ class _ChildDashboardState extends State<ChildDashboard> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: game.themeColor.withOpacity(0.12),
+                        color: AppTheme.childPrimary.withOpacity(0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.sports_esports_rounded,
-                        color: game.themeColor,
+                        color: AppTheme.childPrimary,
                         size: 20,
                       ),
                     ),
@@ -1679,7 +1679,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
+                color: AppTheme.successLight,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -1687,7 +1687,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
-                  color: Colors.green.shade800,
+                  color: AppTheme.successDark,
                 ),
               ),
             ),
@@ -1712,7 +1712,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
               color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isDone ? const Color(0xFF10B981) : Colors.grey.withOpacity(0.15),
+                color: isDone ? AppTheme.success : Colors.grey.withOpacity(0.15),
                 width: 1.5,
               ),
               boxShadow: [
@@ -1727,7 +1727,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
               children: [
                 Checkbox(
                   value: isDone,
-                  activeColor: const Color(0xFF10B981),
+                  activeColor: AppTheme.success,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   onChanged: (val) {
                     setState(() {
@@ -1749,7 +1749,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                   ),
                 ),
                 if (isDone)
-                  const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 20),
+                  const Icon(Icons.check_circle_rounded, color: AppTheme.success, size: 20),
               ],
             ),
           );
@@ -1787,7 +1787,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
-              color: isUnlocked ? const Color(0xFFFFD166) : Colors.transparent,
+              color: isUnlocked ? AppTheme.rewardAccent : Colors.transparent,
               width: 2,
             ),
             boxShadow: [
@@ -1805,7 +1805,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  gradient: isUnlocked ? AppTheme.orangePinkGradient : null,
+                  gradient: isUnlocked ? AppTheme.rewardGradient : null,
                   color: isUnlocked ? null : AppTheme.scaffoldBackground,
                   shape: BoxShape.circle,
                 ),
@@ -1829,7 +1829,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isUnlocked ? const Color(0xFFFEF3C7) : AppTheme.scaffoldBackground,
+                  color: isUnlocked ? AppTheme.rewardAccentSoft : AppTheme.scaffoldBackground,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -1837,7 +1837,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
-                    color: isUnlocked ? const Color(0xFFB45309) : AppTheme.textLight,
+                    color: isUnlocked ? AppTheme.onRewardAccent : AppTheme.textLight,
                   ),
                 ),
               ),

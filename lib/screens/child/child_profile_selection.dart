@@ -114,7 +114,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF6A11CB).withOpacity(0.18),
+                      color: AppTheme.childPrimary.withOpacity(0.18),
                       blurRadius: 24,
                       offset: const Offset(0, 8),
                     ),
@@ -169,7 +169,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
                             } else {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  backgroundColor: const Color(0xFFEF4444),
+                                  backgroundColor: AppTheme.gentleAlert,
                                   behavior: SnackBarBehavior.floating,
                                   duration: const Duration(seconds: 2),
                                   content: Text(
@@ -187,7 +187,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
                               color: AppTheme.scaffoldBackground,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: const Color(0xFFE2E8F0),
+                                color: AppTheme.borderSoft,
                                 width: 2,
                               ),
                             ),
@@ -222,7 +222,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
                       value: rememberDevice,
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      activeColor: const Color(0xFF6A11CB),
+                      activeColor: AppTheme.childPrimary,
                       title: Text(
                         'Keep ${child.name} logged in directly on this device',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
@@ -272,7 +272,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Row(
             children: [
-              Icon(Icons.shield_rounded, color: Color(0xFF6A11CB)),
+              Icon(Icons.shield_rounded, color: AppTheme.childPrimary),
               SizedBox(width: 8),
               Text('Parent Verification', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ],
@@ -286,7 +286,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
               Center(
                 child: Text(
                   '$num1 + $num2 = ?',
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF6A11CB)),
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppTheme.childPrimary),
                 ),
               ),
               const SizedBox(height: 12),
@@ -308,7 +308,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6A11CB),
+                backgroundColor: AppTheme.childPrimary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () async {
@@ -325,7 +325,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Incorrect answer. Access denied.'),
-                      backgroundColor: Colors.red,
+                      backgroundColor: AppTheme.gentleAlert,
                     ),
                   );
                 }
@@ -457,7 +457,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
                   return const Center(
                     child: CircularProgressIndicator(
                       valueColor:
-                          AlwaysStoppedAnimation<Color>(AppTheme.primaryOrange),
+                          AlwaysStoppedAnimation<Color>(AppTheme.childPrimary),
                     ),
                   );
                 } else {
@@ -518,7 +518,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
                           child: Center(
                             child: CircularProgressIndicator(
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                  AppTheme.primaryOrange),
+                                  AppTheme.childPrimary),
                             ),
                           ),
                         ),
@@ -554,7 +554,7 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
             border: Border.all(color: Colors.white, width: 2),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF64748B).withOpacity(0.08),
+                color: AppTheme.textSecondary.withOpacity(0.08),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -633,20 +633,20 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
+                      color: AppTheme.successLight,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.stars_rounded, size: 12, color: Color(0xFF16A34A)),
+                        Icon(Icons.stars_rounded, size: 12, color: AppTheme.successDark),
                         SizedBox(width: 2),
                         Text(
                           'Star Explorer',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF16A34A),
+                            color: AppTheme.successDark,
                           ),
                         ),
                       ],
@@ -656,21 +656,21 @@ class _ChildProfileSelectionState extends State<ChildProfileSelection> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
+                      color: AppTheme.rewardAccentSoft,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(Icons.local_fire_department_rounded,
-                            size: 12, color: Color(0xFFF97316)),
+                            size: 12, color: AppTheme.rewardAccentDeep),
                         const SizedBox(width: 2),
                         Text(
                           '${child.currentStreak}d',
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFFEA580C),
+                            color: AppTheme.rewardAccentDeep,
                           ),
                         ),
                       ],

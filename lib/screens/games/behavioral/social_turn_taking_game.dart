@@ -317,7 +317,7 @@ class _SocialTurnTakingGameState extends State<SocialTurnTakingGame> {
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _isBuddyTurn ? const Color(0xFFF59E0B) : const Color(0xFF8B5CF6),
+                    backgroundColor: _isBuddyTurn ? AppTheme.rewardAccentDeep : AppTheme.childPrimary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   ),

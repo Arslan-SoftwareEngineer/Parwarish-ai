@@ -249,7 +249,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF0FDF4),
+      backgroundColor: AppTheme.childBackground,
       body: Stack(
         children: [
           // Pastel Ambience Background

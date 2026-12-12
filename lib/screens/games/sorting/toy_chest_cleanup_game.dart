@@ -269,7 +269,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFBF7),
+      backgroundColor: AppTheme.childBackground,
       body: Stack(
         children: [
           // Gentle Pastel Bedroom Floor Background

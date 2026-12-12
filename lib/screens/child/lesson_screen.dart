@@ -290,7 +290,7 @@ class _LessonScreenState extends State<LessonScreen> {
               ElevatedButton(
                 key: const Key('celebration_done_btn'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF10B981),
+                  backgroundColor: AppTheme.success,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
                 ),
@@ -342,7 +342,7 @@ class _LessonScreenState extends State<LessonScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF3E8FF),
+              color: AppTheme.childTint,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
@@ -350,7 +350,7 @@ class _LessonScreenState extends State<LessonScreen> {
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF6A11CB),
+                color: AppTheme.childPrimary,
               ),
             ),
           ),
@@ -388,7 +388,7 @@ class _LessonScreenState extends State<LessonScreen> {
                             child: VideoPlayer(_videoController!),
                           )
                         : Container(
-                            color: const Color(0xFF1E293B),
+                            color: AppTheme.textPrimary,
                             child: Center(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -432,10 +432,10 @@ class _LessonScreenState extends State<LessonScreen> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFF6A11CB), width: 1.5),
+                      border: Border.all(color: AppTheme.childPrimary, width: 1.5),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF6A11CB).withOpacity(0.1),
+                          color: AppTheme.childPrimary.withOpacity(0.1),
                           blurRadius: 14,
                           offset: const Offset(0, 4),
                         ),
@@ -445,7 +445,7 @@ class _LessonScreenState extends State<LessonScreen> {
                       children: [
                         IconButton(
                           icon: const Icon(Icons.volume_up_rounded,
-                              color: Color(0xFF6A11CB), size: 28),
+                              color: AppTheme.childPrimary, size: 28),
                           onPressed: _speakPrompt,
                         ),
                         const SizedBox(width: 8),
@@ -458,7 +458,7 @@ class _LessonScreenState extends State<LessonScreen> {
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF6A11CB),
+                                  color: AppTheme.childPrimary,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -534,7 +534,7 @@ class _LessonScreenState extends State<LessonScreen> {
         ElevatedButton.icon(
           key: const Key('smile_complete_btn'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFF97316),
+            backgroundColor: AppTheme.rewardAccentDeep,
             padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             elevation: 4,
@@ -557,7 +557,7 @@ class _LessonScreenState extends State<LessonScreen> {
   // Voice / Breathe Sensor UI
   Widget _buildVoiceOrBreatheSensorSection() {
     final isBreathe = widget.interactionType == 'breathe';
-    final primaryColor = isBreathe ? const Color(0xFF10B981) : AppTheme.electricBlue;
+    final primaryColor = isBreathe ? AppTheme.success : AppTheme.electricBlue;
 
     return Column(
       children: [

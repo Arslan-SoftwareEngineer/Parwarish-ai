@@ -81,7 +81,8 @@ class CurriculumGameScaffold extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: backgroundColors,
+                    // One continuous Calm Lagoon backdrop for every game.
+                    colors: const [AppTheme.childBackground, Colors.white],
                   ),
                 ),
               ),
@@ -128,7 +129,7 @@ class CurriculumGameScaffold extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: accentColor,
+                                  color: AppTheme.childPrimaryDark,
                                 ),
                               ),
                             ],
@@ -139,14 +140,14 @@ class CurriculumGameScaffold extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: accentColor.withValues(alpha: 0.3)),
+                            border: Border.all(color: AppTheme.childPrimary.withValues(alpha: 0.3)),
                           ),
                           child: Text(
                             '$currentRound/$totalRounds',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w900,
-                              color: accentColor,
+                              color: AppTheme.childPrimaryDark,
                             ),
                           ),
                         ),
@@ -158,7 +159,7 @@ class CurriculumGameScaffold extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: accentColor,
+                              color: AppTheme.childPrimary,
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: const Icon(Icons.volume_up_rounded, color: Colors.white, size: 20),
@@ -177,7 +178,7 @@ class CurriculumGameScaffold extends StatelessWidget {
                         value: progress,
                         minHeight: 7,
                         backgroundColor: Colors.white.withValues(alpha: 0.7),
-                        valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+                        valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.rewardAccent),
                       ),
                     ),
                   ),
@@ -189,13 +190,13 @@ class CurriculumGameScaffold extends StatelessWidget {
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7),
+                          color: AppTheme.rewardAccentSoft,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFFCD34D)),
+                          border: Border.all(color: AppTheme.rewardAccent),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.lightbulb_rounded, color: Color(0xFFD97706), size: 20),
+                            const Icon(Icons.lightbulb_rounded, color: AppTheme.rewardAccentDeep, size: 20),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -203,7 +204,7 @@ class CurriculumGameScaffold extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF92400E),
+                                  color: AppTheme.onRewardAccent,
                                 ),
                               ),
                             ),

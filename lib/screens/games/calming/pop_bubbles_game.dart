@@ -209,7 +209,7 @@ class _PopBubblesGameState extends State<PopBubblesGame> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFE0F2FE),
+      backgroundColor: AppTheme.childBackground,
       body: Stack(
         children: [
           // Pastel Ocean Ambience Gradient
@@ -432,7 +432,7 @@ class _PopBubblesGameState extends State<PopBubblesGame> with SingleTickerProvid
             ),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF0284C7),
+            backgroundColor: AppTheme.childPrimary,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
             elevation: 4,

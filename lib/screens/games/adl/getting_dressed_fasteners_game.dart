@@ -297,7 +297,7 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: done ? const Color(0xFF10B981) : const Color(0xFF0284C7),
+                        backgroundColor: done ? AppTheme.success : AppTheme.childPrimary,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                       ),
@@ -332,8 +332,8 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
                 key: const Key('fastener_zipper_slider'),
                 value: _zipProgress,
                 onChanged: _onZipChanged,
-                activeColor: const Color(0xFF10B981),
-                inactiveColor: const Color(0xFFE2E8F0),
+                activeColor: AppTheme.success,
+                inactiveColor: AppTheme.borderSoft,
               ),
               Text(
                 '${(_zipProgress * 100).round()}%',
@@ -369,7 +369,7 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
                     key: Key('fastener_snap_$idx'),
                     onPressed: snapped ? null : () => _onTapSnap(idx),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: snapped ? const Color(0xFF10B981) : const Color(0xFFEC4899),
+                      backgroundColor: snapped ? AppTheme.success : AppTheme.childPrimary,
                       foregroundColor: Colors.white,
                       minimumSize: const Size(125, 95),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),

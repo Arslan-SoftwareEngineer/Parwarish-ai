@@ -273,7 +273,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF7ED),
+      backgroundColor: AppTheme.childBackground,
       body: Stack(
         children: [
           // Background Gradient Ambience

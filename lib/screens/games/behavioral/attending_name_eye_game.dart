@@ -315,7 +315,7 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _eyeFocusTaps >= 5 ? const Color(0xFF10B981) : const Color(0xFF94A3B8),
+                    backgroundColor: _eyeFocusTaps >= 5 ? AppTheme.success : const Color(0xFF94A3B8),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   ),

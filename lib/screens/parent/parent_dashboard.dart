@@ -94,7 +94,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: const Row(
                 children: [
-                  Icon(Icons.notifications_active_rounded, color: Color(0xFF6A11CB)),
+                  Icon(Icons.notifications_active_rounded, color: AppTheme.parentPrimary),
                   SizedBox(width: 8),
                   Text('Security & Child Alerts', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ],
@@ -119,8 +119,8 @@ class _ParentDashboardState extends State<ParentDashboard> {
                                   ? Icons.warning_amber_rounded
                                   : Icons.info_outline_rounded,
                               color: n.type == 'settings_access_attempt'
-                                  ? Colors.amber.shade700
-                                  : const Color(0xFF6A11CB),
+                                  ? AppTheme.rewardAccentDeep
+                                  : AppTheme.parentPrimary,
                             ),
                             title: Text(n.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             subtitle: Text(n.message, style: const TextStyle(fontSize: 11)),
@@ -168,7 +168,9 @@ class _ParentDashboardState extends State<ParentDashboard> {
     final user = Firebase.apps.isNotEmpty ? FirebaseAuth.instance.currentUser : null;
     final parentEmail = user?.email ?? AuthService.instance.currentUserEmail;
 
-    return ValueListenableBuilder<String>(
+    return Theme(
+      data: AppTheme.parentOverlay(Theme.of(context)),
+      child: ValueListenableBuilder<String>(
       valueListenable: LocalizationService.instance.currentLocale,
       builder: (context, locale, _) {
         return Scaffold(
@@ -246,7 +248,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
                   !snapshot.hasData) {
                 return const Center(
                   child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF6A11CB)),
+                    valueColor: AlwaysStoppedAnimation<Color>(AppTheme.parentPrimary),
                   ),
                 );
               } else {
@@ -264,7 +266,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF6A11CB).withOpacity(0.28),
+                          color: AppTheme.parentPrimary.withOpacity(0.28),
                           blurRadius: 18,
                           offset: const Offset(0, 8),
                         ),
@@ -426,20 +428,20 @@ class _ParentDashboardState extends State<ParentDashboard> {
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 10, vertical: 4),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF3E8FF),
+                                        color: AppTheme.parentTint,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: const Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.stars_rounded, size: 13, color: Color(0xFF7C3AED)),
+                                          Icon(Icons.stars_rounded, size: 13, color: AppTheme.parentPrimary),
                                           SizedBox(width: 4),
                                           Text(
                                             'Active Explorer',
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w700,
-                                              color: Color(0xFF6D28D9),
+                                              color: AppTheme.parentPrimaryDark,
                                             ),
                                           ),
                                         ],
@@ -458,7 +460,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFFF7ED),
+                                      color: AppTheme.rewardAccentSoft,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Row(
@@ -467,7 +469,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
                                         const Icon(
                                           Icons.local_fire_department_rounded,
                                           size: 15,
-                                          color: Color(0xFFF97316),
+                                          color: AppTheme.rewardAccentDeep,
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
@@ -475,7 +477,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
                                           style: const TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w800,
-                                            color: Color(0xFFEA580C),
+                                            color: AppTheme.rewardAccentDeep,
                                           ),
                                         ),
                                       ],
@@ -488,7 +490,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFEFF6FF),
+                                      color: AppTheme.childTint,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: const Row(
@@ -497,7 +499,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
                                         Icon(
                                           Icons.verified_rounded,
                                           size: 13,
-                                          color: Color(0xFF2563EB),
+                                          color: AppTheme.childPrimaryDark,
                                         ),
                                         SizedBox(width: 4),
                                         Text(
@@ -505,7 +507,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
-                                            color: Color(0xFF1D4ED8),
+                                            color: AppTheme.parentPrimaryDark,
                                           ),
                                         ),
                                       ],
@@ -535,7 +537,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppTheme.borderSoft),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withOpacity(0.02),
@@ -546,7 +548,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.verified_user_rounded, color: Color(0xFF0D9488), size: 24),
+                        Icon(Icons.verified_user_rounded, color: AppTheme.parentPrimary, size: 24),
                         SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -568,6 +570,7 @@ class _ParentDashboardState extends State<ParentDashboard> {
           ),
         );
       },
+    ),
     );
   }
 }

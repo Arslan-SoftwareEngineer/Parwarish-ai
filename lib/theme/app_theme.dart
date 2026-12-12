@@ -2,84 +2,132 @@ import 'package:flutter/material.dart';
 import '../services/theme_service.dart';
 
 class AppTheme {
+  // ===========================================================
+  // "Calm Lagoon" palette — one continuous teal theme.
+  // Child side anchors on soft teal, parent side on deep teal.
+  // Peach is the single warm accent, used ONLY for rewards,
+  // streaks, badges, progress bars and pet mood.
+  // ===========================================================
+
+  // Child side
+  static const Color childPrimary = Color(0xFF4FB6AC);
+  static const Color childPrimaryLight = Color(0xFF7FCFC6);
+  static const Color childPrimaryDark = Color(0xFF2F8F86);
+  static const Color childTint = Color(0xFFDDF1EE);
+  static const Color childBackground = Color(0xFFEEF8F6);
+
+  // Parent side
+  static const Color parentPrimary = Color(0xFF2F7A78);
+  static const Color parentPrimaryDark = Color(0xFF225E5C);
+  static const Color parentTint = Color(0xFFDCEAEA);
+  static const Color parentBackground = Color(0xFFF2F6F6);
+
+  // Warm reward accent (rewards, streaks, badges, progress, pet mood)
+  static const Color rewardAccent = Color(0xFFFFB38A);
+  static const Color rewardAccentDeep = Color(0xFFE8956A);
+  static const Color rewardAccentLight = Color(0xFFFFE3D1);
+  static const Color rewardAccentSoft = Color(0xFFFFF4EC);
+  static const Color onRewardAccent = Color(0xFF3A2010);
+
+  // Success (soft teal-green) and gentle alert (no strong red)
+  static const Color success = Color(0xFF5BBF9A);
+  static const Color successDark = Color(0xFF2E7D62);
+  static const Color successLight = Color(0xFFE6F6EF);
+  static const Color successBorder = Color(0xFFBFE6D5);
+  static const Color gentleAlert = Color(0xFFD9776B);
+  static const Color gentleAlertLight = Color(0xFFFBEDEA);
+
+  // Neutral borders
+  static const Color borderSoft = Color(0xFFD9E7E5);
+  static const Color mutedSurface = Color(0xFFEAF2F1);
+
   // Light Palette
-  static const Color scaffoldBackground = Color(0xFFF4F7FC);
+  static const Color scaffoldBackground = childBackground;
   static const Color cardSurface = Colors.white;
-  static const Color textPrimary = Color(0xFF1E293B);
-  static const Color textSecondary = Color(0xFF64748B);
-  static const Color textLight = Color(0xFF94A3B8);
+  static const Color textPrimary = Color(0xFF1D2A2E);
+  static const Color textSecondary = Color(0xFF5B6B70);
+  static const Color textLight = Color(0xFF8E9DA1);
 
-  // Dark Palette
-  static const Color darkScaffoldBackground = Color(0xFF0F172A);
-  static const Color darkCardSurface = Color(0xFF1E293B);
-  static const Color darkTextPrimary = Color(0xFFF8FAFC);
-  static const Color darkTextSecondary = Color(0xFF94A3B8);
-  static const Color darkBorder = Color(0xFF334155);
+  // Dark Palette (same hues adapted for dark surfaces)
+  static const Color darkScaffoldBackground = Color(0xFF0F1D1F);
+  static const Color darkCardSurface = Color(0xFF17292C);
+  static const Color darkTextPrimary = Color(0xFFEEF8F6);
+  static const Color darkTextSecondary = Color(0xFF9DB4B3);
+  static const Color darkBorder = Color(0xFF27413F);
+  static const Color darkChildPrimary = Color(0xFF5CC2B8);
+  static const Color darkParentPrimary = Color(0xFF4A9C99);
 
-  // Gamified Accent Colors
-  static const Color primaryOrange = Color(0xFFFF9A44);
-  static const Color primaryPink = Color(0xFFFC6076);
-  static const Color electricBlue = Color(0xFF4FACFE);
-  static const Color electricCyan = Color(0xFF00F2FE);
-  static const Color mintGreen = Color(0xFF43E97B);
-  static const Color neonGreen = Color(0xFF38F9D7);
-  static const Color purpleStart = Color(0xFF6A11CB);
-  static const Color purpleEnd = Color(0xFF2575FC);
-  static const Color yellowAccent = Color(0xFFFFD166);
-  static const Color amberGold = Color(0xFFFFB703);
+  // Legacy accent names, now mapped into the Calm Lagoon family so
+  // existing references keep compiling without any rainbow colours.
+  static const Color primaryOrange = rewardAccent;
+  static const Color primaryPink = rewardAccentDeep;
+  static const Color electricBlue = childPrimary;
+  static const Color electricCyan = childPrimaryLight;
+  static const Color mintGreen = success;
+  static const Color neonGreen = Color(0xFF8FD5BE);
+  static const Color purpleStart = parentPrimary;
+  static const Color purpleEnd = childPrimary;
+  static const Color yellowAccent = Color(0xFFFFCBA8);
+  static const Color amberGold = rewardAccentDeep;
 
-  // Gradient Presets
+  // Gradient Presets (all in the teal family; reward is peach)
+  static const LinearGradient childGradient = LinearGradient(
+    colors: [childPrimary, childPrimaryLight],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient parentGradient = LinearGradient(
+    colors: [parentPrimary, childPrimary],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient rewardGradient = LinearGradient(
+    colors: [rewardAccent, Color(0xFFFFCBA8)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
   static const LinearGradient orangePinkGradient = LinearGradient(
-    colors: [Color(0xFFFF9A44), Color(0xFFFC6076)],
+    colors: [Color(0xFF45ABA1), childPrimaryLight],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  static const LinearGradient blueCyanGradient = LinearGradient(
-    colors: [Color(0xFF4FACFE), Color(0xFF00F2FE)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  static const LinearGradient blueCyanGradient = childGradient;
 
   static const LinearGradient greenMintGradient = LinearGradient(
-    colors: [Color(0xFF43E97B), Color(0xFF38F9D7)],
+    colors: [Color(0xFF52B59A), Color(0xFF8FD5BE)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  static const LinearGradient purpleBlueGradient = LinearGradient(
-    colors: [Color(0xFF6A11CB), Color(0xFF2575FC)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  static const LinearGradient purpleBlueGradient = parentGradient;
 
-  static const LinearGradient sunshineGradient = LinearGradient(
-    colors: [Color(0xFFFFD200), Color(0xFFF7971E)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  static const LinearGradient sunshineGradient = rewardGradient;
 
   static const LinearGradient calmLavenderGradient = LinearGradient(
-    colors: [Color(0xFF8E2DE2), Color(0xFF4A00E0)],
+    colors: [Color(0xFF3E9C93), Color(0xFF79C7BF)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  // Autism Level Gradients
+  // Support-level gradients (therapist portal), softened into the same family
   static const LinearGradient severeGradient = LinearGradient(
-    colors: [Color(0xFFFF6B6B), Color(0xFFFF8E53)],
+    colors: [Color(0xFFE8956A), Color(0xFFFFC7A6)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient moderateGradient = LinearGradient(
-    colors: [Color(0xFF4E65FF), Color(0xFF92EFFD)],
+    colors: [Color(0xFF2F7A78), Color(0xFF6FB8C9)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient mildGradient = LinearGradient(
-    colors: [Color(0xFF11998E), Color(0xFF38EF7D)],
+    colors: [Color(0xFF4FB6AC), Color(0xFF8FD5BE)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -87,31 +135,35 @@ class AppTheme {
   // Color Scheme Helpers
   static Color getPrimaryColor(AppColorScheme scheme) {
     switch (scheme) {
+      case AppColorScheme.teal:
+        return childPrimary;
       case AppColorScheme.blue:
-        return const Color(0xFF3B82F6);
+        return const Color(0xFF5A9BD4);
       case AppColorScheme.green:
-        return const Color(0xFF10B981);
+        return const Color(0xFF5BB58A);
       case AppColorScheme.purple:
-        return const Color(0xFF8B5CF6);
+        return const Color(0xFF9A8BD0);
       case AppColorScheme.pink:
-        return const Color(0xFFEC4899);
+        return const Color(0xFFE39AB0);
       case AppColorScheme.orange:
-        return primaryOrange;
+        return const Color(0xFFF2A273);
     }
   }
 
   static Color getSecondaryColor(AppColorScheme scheme) {
     switch (scheme) {
+      case AppColorScheme.teal:
+        return childPrimaryLight;
       case AppColorScheme.blue:
-        return const Color(0xFF06B6D4);
+        return const Color(0xFF8CC3E8);
       case AppColorScheme.green:
-        return const Color(0xFF34D399);
+        return const Color(0xFF93D3B2);
       case AppColorScheme.purple:
-        return const Color(0xFF6366F1);
+        return const Color(0xFFC1B7E6);
       case AppColorScheme.pink:
-        return const Color(0xFFF43F5E);
+        return const Color(0xFFF2C2D0);
       case AppColorScheme.orange:
-        return primaryPink;
+        return rewardAccent;
     }
   }
 
@@ -120,6 +172,29 @@ class AppTheme {
       colors: [getPrimaryColor(scheme), getSecondaryColor(scheme)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
+    );
+  }
+
+  /// Parent-side overlay: swaps the soft child teal for the deep parent
+  /// teal (only while the default Calm Lagoon scheme is active, so a
+  /// user-picked scheme is respected).
+  static ThemeData parentOverlay(ThemeData base) {
+    final cs = base.colorScheme;
+    final usingLagoon = cs.primary == childPrimary || cs.primary == darkChildPrimary;
+    if (!usingLagoon) return base;
+    final isDark = base.brightness == Brightness.dark;
+    final primary = isDark ? darkParentPrimary : parentPrimary;
+    return base.copyWith(
+      scaffoldBackgroundColor: isDark ? base.scaffoldBackgroundColor : parentBackground,
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: isDark ? base.appBarTheme.backgroundColor : parentBackground,
+      ),
+      colorScheme: cs.copyWith(primary: primary, secondary: childPrimary),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: (base.elevatedButtonTheme.style ?? const ButtonStyle()).copyWith(
+          backgroundColor: WidgetStatePropertyAll(primary),
+        ),
+      ),
     );
   }
 
@@ -149,13 +224,13 @@ class AppTheme {
 
   static List<BoxShadow> softCardShadow = [
     BoxShadow(
-      color: const Color(0xFF1E293B).withValues(alpha: 0.07),
+      color: const Color(0xFF1D2A2E).withValues(alpha: 0.07),
       blurRadius: 16,
       spreadRadius: 0,
       offset: const Offset(0, 6),
     ),
     BoxShadow(
-      color: const Color(0xFF1E293B).withValues(alpha: 0.03),
+      color: const Color(0xFF1D2A2E).withValues(alpha: 0.03),
       blurRadius: 4,
       spreadRadius: 0,
       offset: const Offset(0, 1),
@@ -165,7 +240,7 @@ class AppTheme {
   static ThemeData get themeData => lightTheme();
 
   // Light Theme
-  static ThemeData lightTheme({AppColorScheme scheme = AppColorScheme.orange}) {
+  static ThemeData lightTheme({AppColorScheme scheme = AppColorScheme.teal}) {
     final primary = getPrimaryColor(scheme);
     final secondary = getSecondaryColor(scheme);
 
@@ -223,11 +298,11 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+          borderSide: const BorderSide(color: borderSoft, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+          borderSide: const BorderSide(color: borderSoft, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
@@ -239,8 +314,8 @@ class AppTheme {
   }
 
   // Dark Theme
-  static ThemeData darkTheme({AppColorScheme scheme = AppColorScheme.orange}) {
-    final primary = getPrimaryColor(scheme);
+  static ThemeData darkTheme({AppColorScheme scheme = AppColorScheme.teal}) {
+    final primary = scheme == AppColorScheme.teal ? darkChildPrimary : getPrimaryColor(scheme);
     final secondary = getSecondaryColor(scheme);
 
     return ThemeData(

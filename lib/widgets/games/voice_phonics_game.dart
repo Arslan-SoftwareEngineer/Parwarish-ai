@@ -85,11 +85,11 @@ class _VoicePhonicsGameState extends State<VoicePhonicsGame> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
             boxShadow: AppTheme.softCardShadow,
-            border: Border.all(color: AppTheme.primaryOrange.withValues(alpha: 0.3), width: 1.5),
+            border: Border.all(color: AppTheme.childPrimary.withValues(alpha: 0.3), width: 1.5),
           ),
           child: Row(
             children: [
-              const Icon(Icons.record_voice_over_rounded, color: AppTheme.primaryOrange, size: 26),
+              const Icon(Icons.record_voice_over_rounded, color: AppTheme.childPrimary, size: 26),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -113,7 +113,7 @@ class _VoicePhonicsGameState extends State<VoicePhonicsGame> {
               height: 160 + (_soundLevel * 12),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppTheme.primaryOrange.withValues(alpha: 0.15),
+                color: AppTheme.childPrimary.withValues(alpha: 0.15),
               ),
             ),
             Container(
@@ -121,7 +121,7 @@ class _VoicePhonicsGameState extends State<VoicePhonicsGame> {
               height: 130 + (_soundLevel * 8),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppTheme.primaryOrange.withValues(alpha: 0.25),
+                color: AppTheme.childPrimary.withValues(alpha: 0.25),
               ),
             ),
             Container(
@@ -130,7 +130,7 @@ class _VoicePhonicsGameState extends State<VoicePhonicsGame> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: AppTheme.orangePinkGradient,
-                boxShadow: AppTheme.heavyShadow(AppTheme.primaryOrange),
+                boxShadow: AppTheme.heavyShadow(AppTheme.childPrimary),
               ),
               child: const Icon(Icons.mic_rounded, color: Colors.white, size: 48),
             ),

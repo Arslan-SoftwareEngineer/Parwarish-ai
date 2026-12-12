@@ -231,7 +231,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBEB),
+      backgroundColor: AppTheme.childBackground,
       body: Stack(
         children: [
           // Background Gradient Room Ambience

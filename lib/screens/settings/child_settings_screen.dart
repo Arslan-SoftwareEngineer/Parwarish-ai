@@ -41,13 +41,13 @@ class _ChildSettingsScreenState extends State<ChildSettingsScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withOpacity(0.12),
+                    color: AppTheme.success.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
+                    border: Border.all(color: AppTheme.success.withOpacity(0.3)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.verified_user_rounded, color: Color(0xFF10B981), size: 24),
+                      const Icon(Icons.verified_user_rounded, color: AppTheme.success, size: 24),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -57,7 +57,7 @@ class _ChildSettingsScreenState extends State<ChildSettingsScreen> {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF047857),
+                            color: AppTheme.successDark,
                           ),
                         ),
                       ),
@@ -115,33 +115,39 @@ class _ChildSettingsScreenState extends State<ChildSettingsScreen> {
                   runSpacing: 12,
                   children: [
                     _buildColorCard(
+                      scheme: AppColorScheme.teal,
+                      name: isUrdu ? 'پرسکون فیروزی' : 'Calm Lagoon',
+                      color: AppTheme.childPrimary,
+                      isSelected: currentScheme == AppColorScheme.teal,
+                    ),
+                    _buildColorCard(
                       scheme: AppColorScheme.orange,
                       name: isUrdu ? 'نارنجی' : 'Sunny Orange',
-                      color: AppTheme.primaryOrange,
+                      color: AppTheme.getPrimaryColor(AppColorScheme.orange),
                       isSelected: currentScheme == AppColorScheme.orange,
                     ),
                     _buildColorCard(
                       scheme: AppColorScheme.blue,
                       name: isUrdu ? 'نیلا' : 'Ocean Blue',
-                      color: const Color(0xFF3B82F6),
+                      color: AppTheme.getPrimaryColor(AppColorScheme.blue),
                       isSelected: currentScheme == AppColorScheme.blue,
                     ),
                     _buildColorCard(
                       scheme: AppColorScheme.green,
                       name: isUrdu ? 'سبز' : 'Calm Mint',
-                      color: const Color(0xFF10B981),
+                      color: AppTheme.getPrimaryColor(AppColorScheme.green),
                       isSelected: currentScheme == AppColorScheme.green,
                     ),
                     _buildColorCard(
                       scheme: AppColorScheme.purple,
                       name: isUrdu ? 'جامنی' : 'Lavender',
-                      color: const Color(0xFF8B5CF6),
+                      color: AppTheme.getPrimaryColor(AppColorScheme.purple),
                       isSelected: currentScheme == AppColorScheme.purple,
                     ),
                     _buildColorCard(
                       scheme: AppColorScheme.pink,
                       name: isUrdu ? 'گلابی' : 'Sunset Pink',
-                      color: const Color(0xFFEC4899),
+                      color: AppTheme.getPrimaryColor(AppColorScheme.pink),
                       isSelected: currentScheme == AppColorScheme.pink,
                     ),
                   ],

@@ -157,7 +157,7 @@ class WelcomeScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(24),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFF0D9488).withOpacity(0.3),
+                                    color: AppTheme.parentPrimary.withOpacity(0.3),
                                     blurRadius: 20,
                                     offset: const Offset(0, 8),
                                   ),
@@ -185,7 +185,7 @@ class WelcomeScreen extends StatelessWidget {
                                 letterSpacing: -0.5,
                                 foreground: Paint()
                                   ..shader = const LinearGradient(
-                                    colors: [Color(0xFF1E293B), Color(0xFF6A11CB)],
+                                    colors: [AppTheme.parentPrimaryDark, AppTheme.childPrimary],
                                   ).createShader(const Rect.fromLTWH(0, 0, 200, 40)),
                               ),
                             ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.2, end: 0),
@@ -215,12 +215,12 @@ class WelcomeScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDF4),
+                          color: AppTheme.successLight,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFF86EFAC), width: 1.5),
+                          border: Border.all(color: AppTheme.successBorder, width: 1.5),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF10B981).withOpacity(0.08),
+                              color: AppTheme.success.withOpacity(0.08),
                               blurRadius: 12,
                               offset: const Offset(0, 4),
                             ),
@@ -234,7 +234,7 @@ class WelcomeScreen extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.all(6),
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFF16A34A),
+                                    color: AppTheme.successDark,
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(Icons.touch_app_rounded, color: Colors.white, size: 16),
@@ -248,7 +248,7 @@ class WelcomeScreen extends StatelessWidget {
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w900,
                                       fontSize: 14,
-                                      color: Color(0xFF166534),
+                                      color: AppTheme.successDark,
                                     ),
                                   ),
                                 ),
@@ -263,7 +263,7 @@ class WelcomeScreen extends StatelessWidget {
                                 fontSize: 12,
                                 height: 1.45,
                                 fontWeight: FontWeight.w500,
-                                color: Color(0xFF14532D),
+                                color: AppTheme.successDark,
                               ),
                             ),
                           ],
@@ -282,8 +282,8 @@ class WelcomeScreen extends StatelessWidget {
                             ? 'پیش رفت، شیڈول اور تھراپسٹ رپورٹ تک رسائی (خودکار لاگ ان سیٹ اپ)'
                             : 'Set this device permanently as Parent Portal & Analytics',
                         icon: Icons.supervisor_account_rounded,
-                        gradient: AppTheme.purpleBlueGradient,
-                        shadowColor: const Color(0xFF6A11CB).withOpacity(0.35),
+                        gradient: AppTheme.parentGradient,
+                        shadowColor: AppTheme.parentPrimary.withOpacity(0.35),
                         onTap: () => _handleSpaceSelection(context, isParent: true),
                       ).animate().fadeIn(delay: 300.ms, duration: 400.ms).slideY(begin: 0.15, end: 0),
 
@@ -298,8 +298,8 @@ class WelcomeScreen extends StatelessWidget {
                             ? 'روٹین گیمز، سانس کی ورزش اور اینیمیشنز (بچے کا ڈیوائس)'
                             : 'Set this device permanently as Child Space for routines & games',
                         icon: Icons.rocket_launch_rounded,
-                        gradient: AppTheme.orangePinkGradient,
-                        shadowColor: AppTheme.primaryPink.withOpacity(0.35),
+                        gradient: AppTheme.childGradient,
+                        shadowColor: AppTheme.childPrimary.withOpacity(0.35),
                         onTap: () => _handleSpaceSelection(context, isParent: false),
                       ).animate().fadeIn(delay: 400.ms, duration: 400.ms).slideY(begin: 0.15, end: 0),
 

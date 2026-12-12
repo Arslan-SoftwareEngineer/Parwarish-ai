@@ -286,7 +286,7 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEFF6FF),
+      backgroundColor: AppTheme.childBackground,
       body: Stack(
         children: [
           // Background Gradient & Subtle Ambient Bubbles

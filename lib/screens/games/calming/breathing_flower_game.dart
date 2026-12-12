@@ -169,7 +169,7 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFDF2F8),
+      backgroundColor: AppTheme.childBackground,
       body: Stack(
         children: [
           // Background Gradient Ambience
@@ -496,7 +496,7 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
             ),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFDB2777),
+            backgroundColor: AppTheme.childPrimary,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
             elevation: 4,

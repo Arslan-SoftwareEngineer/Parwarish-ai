@@ -83,7 +83,7 @@ class _FineMotorTraceGameState extends State<FineMotorTraceGame> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
             boxShadow: AppTheme.softCardShadow,
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 2),
+            border: Border.all(color: AppTheme.borderSoft, width: 2),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -96,7 +96,7 @@ class _FineMotorTraceGameState extends State<FineMotorTraceGame> {
                         ? Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.touch_app_rounded, size: 40, color: AppTheme.primaryOrange)
+                              const Icon(Icons.touch_app_rounded, size: 40, color: AppTheme.childPrimary)
                                   .animate(onPlay: (c) => c.repeat(reverse: true))
                                   .slideX(begin: -0.2, end: 0.2, duration: 900.ms),
                               const SizedBox(height: 8),
@@ -122,7 +122,7 @@ class _FineMotorTraceGameState extends State<FineMotorTraceGame> {
           child: LinearProgressIndicator(
             value: _traceProgress,
             minHeight: 12,
-            backgroundColor: const Color(0xFFE2E8F0),
+            backgroundColor: AppTheme.borderSoft,
             valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.mintGreen),
           ),
         ),

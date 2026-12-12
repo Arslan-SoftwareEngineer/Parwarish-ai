@@ -193,7 +193,7 @@ class _MatchingSortingGameState extends State<MatchingSortingGame> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.backpack_rounded, color: AppTheme.primaryOrange, size: 26),
+              const Icon(Icons.backpack_rounded, color: AppTheme.childPrimary, size: 26),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -235,7 +235,7 @@ class _MatchingSortingGameState extends State<MatchingSortingGame> {
                         decoration: BoxDecoration(
                           color: isDone
                               ? AppTheme.mintGreen
-                              : (isCurrent ? AppTheme.primaryOrange : Colors.grey.shade200),
+                              : (isCurrent ? AppTheme.childPrimary : Colors.grey.shade200),
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
@@ -401,7 +401,7 @@ class _MatchingSortingGameState extends State<MatchingSortingGame> {
                     padding: EdgeInsets.zero,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                     elevation: 4,
-                    shadowColor: AppTheme.primaryOrange.withValues(alpha: 0.4),
+                    shadowColor: AppTheme.childPrimary.withValues(alpha: 0.4),
                   ),
                   child: Ink(
                     decoration: BoxDecoration(

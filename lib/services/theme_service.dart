@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum AppColorScheme {
+  teal,
   orange,
   blue,
   green,
@@ -14,11 +15,11 @@ class ThemeService {
   ThemeService._internal();
 
   static const String keyThemeMode = 'app_theme_mode'; // 'system' | 'light' | 'dark'
-  static const String keyColorScheme = 'app_color_scheme'; // 'orange', 'blue', 'green', 'purple', 'pink'
+  static const String keyColorScheme = 'app_color_scheme'; // 'teal', 'orange', 'blue', 'green', 'purple', 'pink'
   static const String keyFontScale = 'app_font_scale'; // 1.0, 1.15, 1.3
 
   final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier<ThemeMode>(ThemeMode.system);
-  final ValueNotifier<AppColorScheme> colorSchemeNotifier = ValueNotifier<AppColorScheme>(AppColorScheme.orange);
+  final ValueNotifier<AppColorScheme> colorSchemeNotifier = ValueNotifier<AppColorScheme>(AppColorScheme.teal);
   final ValueNotifier<double> fontScaleNotifier = ValueNotifier<double>(1.0);
 
   ThemeMode get currentThemeMode => themeModeNotifier.value;
@@ -44,7 +45,7 @@ class ThemeService {
     }
 
     // Color Scheme
-    final schemeStr = prefs.getString(keyColorScheme) ?? 'orange';
+    final schemeStr = prefs.getString(keyColorScheme) ?? 'teal';
     switch (schemeStr) {
       case 'blue':
         colorSchemeNotifier.value = AppColorScheme.blue;
@@ -59,8 +60,11 @@ class ThemeService {
         colorSchemeNotifier.value = AppColorScheme.pink;
         break;
       case 'orange':
-      default:
         colorSchemeNotifier.value = AppColorScheme.orange;
+        break;
+      case 'teal':
+      default:
+        colorSchemeNotifier.value = AppColorScheme.teal;
         break;
     }
 

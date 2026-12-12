@@ -207,7 +207,7 @@ class _ShapeTowerGameState extends State<ShapeTowerGame> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBEB),
+      backgroundColor: AppTheme.childBackground,
       body: Stack(
         children: [
           // Background Gradient Ambience

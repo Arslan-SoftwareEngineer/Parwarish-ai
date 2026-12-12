@@ -273,7 +273,7 @@ class _ShadowMatchGameState extends State<ShadowMatchGame> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF5FF),
+      backgroundColor: AppTheme.childBackground,
       body: Stack(
         children: [
           // Background Gradient Ambience
