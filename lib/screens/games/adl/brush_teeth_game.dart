@@ -8,6 +8,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
+import '../../../services/goal_session_context.dart';
 
 class ToothQuadrant {
   final int id;
@@ -192,6 +193,7 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
             .doc(_activeChildId)
             .collection('activity_logs')
             .add({
+          ...GoalSessionContext.logFields(),
           'module_name': 'Brush Teeth Routine',
           'interaction_type': 'touch_game',
           'completed_at': FieldValue.serverTimestamp(),

@@ -1,0 +1,106 @@
+rules_version = '2';
+
+// Parwarish.ai Firestore security rules.
+//
+// Roles:
+// - Staff (therapist / admin): a document staff/{uid} with field role set to
+//   'therapist' or 'admin'. Create these in the Firebase console (or with the
+//   Admin SDK) for every therapist/admin Firebase Auth account. The app's
+//   locally cached role is not trusted by these rules.
+// - Parent: any signed-in user whose uid matches a child's parent_uid. The
+//   child space runs signed in as the parent, so it gets the same access.
+// - The FastAPI backend uses the Admin SDK and is not affected by these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function staffDoc() {
+      return get(/databases/$(database)/documents/staff/$(request.auth.uid));
+    }
+
+    function isStaff() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && staffDoc().data.role in ['therapist', 'admin'];
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && staffDoc().data.role == 'admin';
+    }
+
+    function isParentOf(childId) {
+      let child = get(/databases/$(database)/documents/children/$(childId));
+      return signedIn() && child != null && child.data.parent_uid == request.auth.uid;
+    }
+
+    // Staff role records: managed by admins only.
+    match /staff/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Parent profiles: each parent manages their own record.
+    match /parents/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read: if isStaff();
+    }
+
+    match /children/{childId} {
+      // Staff see every child; parents see only their own children
+      // (also satisfies the `where parent_uid == uid` queries).
+      allow read: if isStaff()
+        || (signedIn() && resource.data.parent_uid == request.auth.uid);
+
+      // Only staff create, delete or fully edit children (goals, level, etc.).
+      allow create, delete: if isStaff();
+      allow update: if isStaff()
+        || (signedIn()
+            && resource.data.parent_uid == request.auth.uid
+            && request.resource.data.parent_uid == resource.data.parent_uid
+            // Child/parent app may only update streak, login and struggle telemetry.
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['current_streak', 'last_login', 'struggle_flags']));
+
+      // Game / lesson completions written by the child app.
+      match /activity_logs/{logId} {
+        allow read: if isStaff() || isParentOf(childId);
+        allow create: if isStaff() || isParentOf(childId);
+        allow update, delete: if isStaff();
+      }
+
+      // Session telemetry and therapist reports.
+      match /daily_sessions/{date} {
+        allow read: if isStaff() || isParentOf(childId);
+        allow write: if isStaff();
+      }
+
+      // Goals planned for a specific day.
+      match /daily_plans/{date} {
+        allow read: if isStaff() || isParentOf(childId);
+        allow write: if isStaff();
+      }
+    }
+
+    // Per-goal video links: readable by any signed-in user, set by admins.
+    match /goal_content/{goalId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Notifications raised from the child space for the parent.
+    match /parent_notifications/{notificationId} {
+      allow create: if signedIn();
+      allow read, update, delete: if isStaff();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

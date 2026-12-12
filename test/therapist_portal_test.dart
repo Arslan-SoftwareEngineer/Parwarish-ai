@@ -363,7 +363,7 @@ void main() {
       expect(find.byKey(const Key('therapist_signin_button')), findsOneWidget);
       expect(find.byKey(const Key('quick_therapist_btn')), findsOneWidget);
       expect(find.byKey(const Key('quick_admin_btn')), findsOneWidget);
-      expect(find.byKey(const Key('simulate_parent_btn')), findsOneWidget);
+      expect(find.byKey(const Key('simulate_parent_btn')), findsNothing);
     });
   });
 }

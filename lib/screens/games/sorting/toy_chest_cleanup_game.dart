@@ -9,6 +9,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
+import '../../../services/goal_session_context.dart';
 
 enum CleanupCategory { toys, books, clothes }
 
@@ -250,6 +251,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
             .doc(_activeChildId)
             .collection('activity_logs')
             .add({
+          ...GoalSessionContext.logFields(),
           'module_name': 'Toy Chest Cleanup',
           'interaction_type': 'sorting_game',
           'completed_at': FieldValue.serverTimestamp(),

@@ -8,6 +8,8 @@ import '../../models/daily_session_model.dart';
 import '../../theme/app_theme.dart';
 import '../../services/localization_service.dart';
 import '../../services/clinical_service.dart';
+import '../../services/goal_session_context.dart';
+import '../../core/constants/goal_catalog.dart';
 import '../../services/auth_service.dart';
 import '../../services/notification_service.dart';
 import 'lesson_screen.dart';
@@ -26,6 +28,10 @@ class AdaptiveLessonItem {
   final IconData icon;
   final LinearGradient gradient;
 
+  /// Goal this lesson was planned for (null for built-in default lessons).
+  final String? goalId;
+  final int? domainId;
+
   const AdaptiveLessonItem({
     required this.title,
     required this.titleUrdu,
@@ -35,7 +41,24 @@ class AdaptiveLessonItem {
     required this.urduPrompt,
     required this.icon,
     required this.gradient,
+    this.goalId,
+    this.domainId,
   });
+
+  AdaptiveLessonItem forGoal({required String goalId, required int domainId, String? videoUrl}) {
+    return AdaptiveLessonItem(
+      title: title,
+      titleUrdu: titleUrdu,
+      interactionType: interactionType,
+      videoUrl: videoUrl ?? this.videoUrl,
+      englishPrompt: englishPrompt,
+      urduPrompt: urduPrompt,
+      icon: icon,
+      gradient: gradient,
+      goalId: goalId,
+      domainId: domainId,
+    );
+  }
 }
 
 class ChildDashboard extends StatefulWidget {
@@ -62,6 +85,8 @@ class _ChildDashboardState extends State<ChildDashboard> {
   List<ActiveGoalItem> _activeGoals = [];
   List<AdaptiveLessonItem> _assignedQuests = [];
   List<GameMetadata> _assignedGames = [];
+  // gameId -> goal it was mapped from (used to tag activity logs)
+  final Map<String, ActiveGoalItem> _gameGoals = {};
 
   // Dynamic visual schedule items state (auto-marked on quest/game completion)
   final Map<String, bool> _scheduleCompletion = {};
@@ -96,12 +121,16 @@ class _ChildDashboardState extends State<ChildDashboard> {
       _autismLevel = prefs.getString('autism_level') ?? 'Moderate';
     }
 
-    // Load therapist-assigned goals for this child (Requirement 3)
-    final goals = await ClinicalService.instance.fetchChildGoals(_childId);
-    if (goals.isNotEmpty) {
-      _activeGoals = goals;
+    // Today's plan from the therapist; else the child's current goals;
+    // else the built-in defaults.
+    final clinical = ClinicalService.instance;
+    await clinical.loadGoalContentOverrides();
+    final plan = await clinical.fetchDailyPlan(childId: _childId, date: _getPlanDateKey());
+    if (plan != null && plan.goals.isNotEmpty) {
+      _activeGoals = plan.goals;
     } else {
-      _activeGoals = _getDefaultGoalsForLevel(_autismLevel);
+      final goals = await clinical.fetchChildGoals(_childId);
+      _activeGoals = goals.isNotEmpty ? goals : _getDefaultGoalsForLevel(_autismLevel);
     }
 
     _assignedQuests = _getTherapistAssignedQuests();
@@ -151,7 +180,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
             goalId: 'g_08_02',
             domainId: 8,
             domainName: 'Personal Hygiene',
-            goalTitle: 'Brush Hair',
+            goalTitle: 'Brush Teeth',
             assignedAt: DateTime.now(),
           ),
           ActiveGoalItem(
@@ -190,197 +219,138 @@ class _ChildDashboardState extends State<ChildDashboard> {
     }
   }
 
-  AdaptiveLessonItem _createQuestForGoal(ActiveGoalItem goal) {
-    final titleLower = goal.goalTitle.toLowerCase();
-    final domain = goal.domainId;
+  /// Child lesson templates, keyed by GoalCatalog quest keys.
+  static const Map<String, AdaptiveLessonItem> _questTemplates = {
+    'wash_hands': AdaptiveLessonItem(
+      title: 'Wash Hands',
+      titleUrdu: 'ہاتھ دھونا',
+      interactionType: 'voice',
+      videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
+      englishPrompt: 'Say "Clean bubbles" while washing your hands!',
+      urduPrompt: 'ہاتھ دھوتے وقت کہیں "صاف جھاگ"!',
+      icon: Icons.clean_hands_rounded,
+      gradient: AppTheme.blueCyanGradient,
+    ),
+    'calm_down': AdaptiveLessonItem(
+      title: 'Calm Down',
+      titleUrdu: 'پرسکون سانس',
+      interactionType: 'breathe',
+      videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+      englishPrompt: 'Breathe in slowly like smelling a sweet flower.',
+      urduPrompt: 'پھول سونگھنے کی طرح آہستہ سے گہرا سانس لیں۔',
+      icon: Icons.air_rounded,
+      gradient: AppTheme.greenMintGradient,
+    ),
+    'emotions_mirror': AdaptiveLessonItem(
+      title: 'Emotions Mirror',
+      titleUrdu: 'جذبات کا آئینہ',
+      interactionType: 'camera',
+      videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+      englishPrompt: 'Look at the mirror and smile with joy!',
+      urduPrompt: 'آئینے میں دیکھیں اور خوشی سے مسکرائیں!',
+      icon: Icons.face_rounded,
+      gradient: AppTheme.orangePinkGradient,
+    ),
+    'tie_shoes': AdaptiveLessonItem(
+      title: 'Tie Shoes',
+      titleUrdu: 'جوتے کے تسمے باندھنا',
+      interactionType: 'voice',
+      videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
+      englishPrompt: 'Say "Loop and pull" to tie your laces tight!',
+      urduPrompt: 'تسمے باندھتے ہوئے کہیں "لوپ اور کھینچیں"!',
+      icon: Icons.sports_martial_arts_rounded,
+      gradient: AppTheme.purpleBlueGradient,
+    ),
+    'brush_hair': AdaptiveLessonItem(
+      title: 'Brush Hair',
+      titleUrdu: 'بالوں میں کنگھی کرنا',
+      interactionType: 'voice',
+      videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+      englishPrompt: 'Say "Looking neat" when brushing your hair!',
+      urduPrompt: 'کنگھی کرتے ہوئے کہیں "صاف ستھرا انداز"!',
+      icon: Icons.brush_rounded,
+      gradient: AppTheme.orangePinkGradient,
+    ),
+    'pack_bag': AdaptiveLessonItem(
+      title: 'Pack Bag',
+      titleUrdu: 'بستہ تیار کرنا',
+      interactionType: 'voice',
+      videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
+      englishPrompt: 'Say "Books and bottle ready" for school!',
+      urduPrompt: 'کہیں "کتابیں اور بوتل تیار ہیں"!',
+      icon: Icons.backpack_rounded,
+      gradient: AppTheme.blueCyanGradient,
+    ),
+    'toilet_routine': AdaptiveLessonItem(
+      title: 'Toilet Routine',
+      titleUrdu: 'بیت الخلاء کی روٹین',
+      interactionType: 'voice',
+      videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
+      englishPrompt: 'Say "Wash hands" after using the bathroom!',
+      urduPrompt: 'بیت الخلاء کے بعد کہیں "ہاتھ دھوئیں"!',
+      icon: Icons.water_drop_rounded,
+      gradient: AppTheme.blueCyanGradient,
+    ),
+    'dress_up': AdaptiveLessonItem(
+      title: 'Dress Up',
+      titleUrdu: 'کپڑے پہننا',
+      interactionType: 'voice',
+      videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+      englishPrompt: 'Say "Shirt on" as you wear your clean clothes!',
+      urduPrompt: 'کپڑے پہنتے وقت کہیں "شرٹ پہن لی"!',
+      icon: Icons.checkroom_rounded,
+      gradient: AppTheme.orangePinkGradient,
+    ),
+    'eating_routine': AdaptiveLessonItem(
+      title: 'Eating Routine',
+      titleUrdu: 'کھانا کھانے کی روٹین',
+      interactionType: 'voice',
+      videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
+      englishPrompt: 'Say "Thank you for healthy food" before eating!',
+      urduPrompt: 'کھانے سے پہلے کہیں "شکریہ مزیدار کھانے کے لیے"!',
+      icon: Icons.restaurant_rounded,
+      gradient: AppTheme.greenMintGradient,
+    ),
+  };
 
-    if (titleLower.contains('hand') || titleLower.contains('wash') || domain == 8) {
-      return const AdaptiveLessonItem(
-        title: 'Wash Hands',
-        titleUrdu: 'ہاتھ دھونا',
-        interactionType: 'voice',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
-        englishPrompt: 'Say "Clean bubbles" while washing your hands!',
-        urduPrompt: 'ہاتھ دھوتے وقت کہیں "صاف جھاگ"!',
-        icon: Icons.clean_hands_rounded,
-        gradient: AppTheme.blueCyanGradient,
-      );
-    } else if (titleLower.contains('breath') || titleLower.contains('calm') || domain == 7) {
-      return const AdaptiveLessonItem(
-        title: 'Calm Down',
-        titleUrdu: 'پرسکون سانس',
-        interactionType: 'breathe',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
-        englishPrompt: 'Breathe in slowly like smelling a sweet flower.',
-        urduPrompt: 'پھول سونگھنے کی طرح آہستہ سے گہرا سانس لیں۔',
-        icon: Icons.air_rounded,
-        gradient: AppTheme.greenMintGradient,
-      );
-    } else if (titleLower.contains('emotion') || titleLower.contains('facial') || domain == 6) {
-      return const AdaptiveLessonItem(
-        title: 'Emotions Mirror',
-        titleUrdu: 'جذبات کا آئینہ',
-        interactionType: 'camera',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
-        englishPrompt: 'Look at the mirror and smile with joy!',
-        urduPrompt: 'آئینے میں دیکھیں اور خوشی سے مسکرائیں!',
-        icon: Icons.face_rounded,
-        gradient: AppTheme.orangePinkGradient,
-      );
-    } else if (titleLower.contains('shoe') || titleLower.contains('tie')) {
-      return const AdaptiveLessonItem(
-        title: 'Tie Shoes',
-        titleUrdu: 'جوتے کے تسمے باندھنا',
-        interactionType: 'voice',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
-        englishPrompt: 'Say "Loop and pull" to tie your laces tight!',
-        urduPrompt: 'تسمے باندھتے ہوئے کہیں "لوپ اور کھینچیں"!',
-        icon: Icons.sports_martial_arts_rounded,
-        gradient: AppTheme.purpleBlueGradient,
-      );
-    } else if (titleLower.contains('hair') || titleLower.contains('brush hair')) {
-      return const AdaptiveLessonItem(
-        title: 'Brush Hair',
-        titleUrdu: 'بالوں میں کنگھی کرنا',
-        interactionType: 'voice',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
-        englishPrompt: 'Say "Looking neat" when brushing your hair!',
-        urduPrompt: 'کنگھی کرتے ہوئے کہیں "صاف ستھرا انداز"!',
-        icon: Icons.brush_rounded,
-        gradient: AppTheme.orangePinkGradient,
-      );
-    } else if (titleLower.contains('bag') || titleLower.contains('pack')) {
-      return const AdaptiveLessonItem(
-        title: 'Pack Bag',
-        titleUrdu: 'بستہ تیار کرنا',
-        interactionType: 'voice',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
-        englishPrompt: 'Say "Books and bottle ready" for school!',
-        urduPrompt: 'کہیں "کتابیں اور بوتل تیار ہیں"!',
-        icon: Icons.backpack_rounded,
-        gradient: AppTheme.blueCyanGradient,
-      );
-    } else if (titleLower.contains('toilet') || domain == 10) {
-      return const AdaptiveLessonItem(
-        title: 'Toilet Routine',
-        titleUrdu: 'بیت الخلاء کی روٹین',
-        interactionType: 'voice',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
-        englishPrompt: 'Say "Wash hands" after using the bathroom!',
-        urduPrompt: 'بیت الخلاء کے بعد کہیں "ہاتھ دھوئیں"!',
-        icon: Icons.water_drop_rounded,
-        gradient: AppTheme.blueCyanGradient,
-      );
-    } else if (titleLower.contains('dress') || titleLower.contains('clothes')) {
-      return const AdaptiveLessonItem(
-        title: 'Dress Up',
-        titleUrdu: 'کپڑے پہننا',
-        interactionType: 'voice',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
-        englishPrompt: 'Say "Shirt on" as you wear your clean clothes!',
-        urduPrompt: 'کپڑے پہنتے وقت کہیں "شرٹ پہن لی"!',
-        icon: Icons.checkroom_rounded,
-        gradient: AppTheme.orangePinkGradient,
-      );
-    } else if (titleLower.contains('eat') || titleLower.contains('food')) {
-      return const AdaptiveLessonItem(
-        title: 'Eating Routine',
-        titleUrdu: 'کھانا کھانے کی روٹین',
-        interactionType: 'voice',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
-        englishPrompt: 'Say "Thank you for healthy food" before eating!',
-        urduPrompt: 'کھانے سے پہلے کہیں "شکریہ مزیدار کھانے کے لیے"!',
-        icon: Icons.restaurant_rounded,
-        gradient: AppTheme.greenMintGradient,
-      );
-    } else {
-      return AdaptiveLessonItem(
-        title: goal.goalTitle,
-        titleUrdu: goal.goalTitle,
-        interactionType: 'voice',
-        videoUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4',
-        englishPrompt: 'Let\'s practice: ${goal.goalTitle}',
-        urduPrompt: 'آئیے مشق کریں: ${goal.goalTitle}',
-        icon: Icons.star_rounded,
-        gradient: AppTheme.purpleBlueGradient,
-      );
+  /// Lesson for a planned goal: its mapped template, or one built from the
+  /// goal itself. The video is the admin override, else the plan snapshot,
+  /// else the goal's built-in clip.
+  AdaptiveLessonItem _createQuestForGoal(ActiveGoalItem goal) {
+    final def = GoalCatalog.goalById(goal.goalId);
+    final clinical = ClinicalService.instance;
+    final video = clinical.hasVideoOverride(goal.goalId)
+        ? clinical.videoForGoal(goal.goalId)
+        : (goal.videoUrl ?? clinical.videoForGoal(goal.goalId));
+
+    final template = _questTemplates[GoalCatalog.questKeyForGoal(goal.goalId)];
+    if (template != null) {
+      return template.forGoal(goalId: goal.goalId, domainId: goal.domainId, videoUrl: video);
     }
+
+    final titleEn = goal.goalTitle.isNotEmpty ? goal.goalTitle : (def?.titleEn ?? goal.goalId);
+    final titleUr = def?.titleUr ?? titleEn;
+    final type = def?.interactionType ?? 'voice';
+    return AdaptiveLessonItem(
+      title: titleEn,
+      titleUrdu: titleUr,
+      // LessonScreen supports voice / camera / breathe.
+      interactionType: (type == 'camera' || type == 'breathe') ? type : 'voice',
+      videoUrl: video,
+      englishPrompt: 'Let\'s practice: $titleEn',
+      urduPrompt: 'آئیے مشق کریں: $titleUr',
+      icon: Icons.star_rounded,
+      gradient: AppTheme.purpleBlueGradient,
+      goalId: goal.goalId,
+      domainId: goal.domainId,
+    );
   }
 
+  /// Game explicitly mapped to the goal (plan snapshot first), or null.
   GameMetadata? _getGameForGoal(ActiveGoalItem goal) {
-    final title = goal.goalTitle.toLowerCase();
-    final id = goal.goalId;
-    final domain = goal.domainId;
-
-    // Exact goalId mappings for Maurice curriculum goals
-    switch (id) {
-      case 'g_01_03':
-      case 'g_04_01':
-      case 'g_04_02':
-        return GamesRegistry.getGameById('attending_name_eye');
-      case 'g_01_04':
-      case 'g_01_05':
-        return GamesRegistry.getGameById('receptive_explorer');
-      case 'g_01_06':
-        return GamesRegistry.getGameById('wh_questions_story');
-      case 'g_02_01':
-      case 'g_02_02':
-      case 'g_02_04':
-      case 'g_02_05':
-        return GamesRegistry.getGameById('expressive_sentence_builder');
-      case 'g_02_06':
-      case 'g_06_04':
-      case 'g_18_03':
-        return GamesRegistry.getGameById('abstract_reasoning');
-      case 'g_03_01':
-      case 'g_03_02':
-      case 'g_03_03':
-      case 'g_03_04':
-        return GamesRegistry.getGameById('social_turn_taking');
-      case 'g_05_04':
-        return GamesRegistry.getGameById('block_pattern_imitation');
-      case 'g_09_04':
-      case 'g_09_03':
-        return GamesRegistry.getGameById('getting_dressed_fasteners');
-      case 'g_16_03':
-      case 'g_17_03':
-        return GamesRegistry.getGameById('pre_academic_match');
-    }
-
-    if (title.contains('hand') || title.contains('wash') || domain == 8) {
-      return GamesRegistry.getGameById('wash_hands');
-    } else if (title.contains('teeth') || title.contains('brush teeth')) {
-      return GamesRegistry.getGameById('brush_teeth');
-    } else if (title.contains('dress') || title.contains('fastener') || title.contains('zipper') || title.contains('button')) {
-      return GamesRegistry.getGameById('getting_dressed_fasteners');
-    } else if (title.contains('laundry') || domain == 16) {
-      return GamesRegistry.getGameById('laundry_sort');
-    } else if (title.contains('breath') || domain == 7) {
-      return GamesRegistry.getGameById('breathing_flower');
-    } else if (title.contains('bubble')) {
-      return GamesRegistry.getGameById('pop_bubbles');
-    } else if (title.contains('bag') || title.contains('pack')) {
-      return GamesRegistry.getGameById('pack_bag');
-    } else if (title.contains('tower') || title.contains('ring')) {
-      return GamesRegistry.getGameById('shape_tower');
-    } else if (title.contains('fruit') || domain == 17) {
-      return GamesRegistry.getGameById('fruit_merge');
-    } else if (title.contains('toy') || title.contains('cleanup') || domain == 14) {
-      return GamesRegistry.getGameById('toy_chest_cleanup');
-    } else if (title.contains('vehicle') || title.contains('car')) {
-      return GamesRegistry.getGameById('build_vehicle');
-    } else if (title.contains('shadow') || domain == 18) {
-      return GamesRegistry.getGameById('shadow_match');
-    } else if (domain == 1) {
-      return GamesRegistry.getGameById('receptive_explorer');
-    } else if (domain == 2) {
-      return GamesRegistry.getGameById('expressive_sentence_builder');
-    } else if (domain == 3 || domain == 4) {
-      return GamesRegistry.getGameById('attending_name_eye');
-    } else if (domain == 5) {
-      return GamesRegistry.getGameById('block_pattern_imitation');
-    }
-    return null;
+    final gameId = goal.gameId ?? GoalCatalog.gameForGoal(goal.goalId);
+    if (gameId == null) return null;
+    return GamesRegistry.getGameById(gameId);
   }
 
   List<AdaptiveLessonItem> _getTherapistAssignedQuests() {
@@ -403,21 +373,23 @@ class _ChildDashboardState extends State<ChildDashboard> {
 
   List<GameMetadata> _getTherapistAssignedGames() {
     final games = <GameMetadata>[];
-    final seen = <String>{};
+    _gameGoals.clear();
 
     for (final goal in _activeGoals) {
       final g = _getGameForGoal(goal);
-      if (g != null && !seen.contains(g.id)) {
-        seen.add(g.id);
+      if (g != null && !_gameGoals.containsKey(g.id)) {
+        _gameGoals[g.id] = goal;
         games.add(g);
       }
     }
-
-    if (games.isEmpty) {
-      final defaultGame = GamesRegistry.getGameById('wash_hands');
-      if (defaultGame != null) games.add(defaultGame);
-    }
+    // No fallback game: only games mapped to today's goals are shown.
     return games;
+  }
+
+  /// YYYY-MM-DD, the id of today's daily_plans document.
+  String _getPlanDateKey() {
+    final now = DateTime.now();
+    return '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
   }
 
   String _getTodayKey() {
@@ -604,9 +576,16 @@ class _ChildDashboardState extends State<ChildDashboard> {
   }
 
   Future<void> _openLesson(AdaptiveLessonItem item) async {
+    if (item.goalId != null) {
+      GoalSessionContext.set(goalId: item.goalId!, domainId: item.domainId ?? 0);
+    }
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
+        settings: RouteSettings(
+          name: 'lesson',
+          arguments: {'goal_id': item.goalId, 'domain_id': item.domainId},
+        ),
         builder: (_) => LessonScreen(
           lessonTitle: item.title,
           videoUrl: item.videoUrl,
@@ -617,6 +596,7 @@ class _ChildDashboardState extends State<ChildDashboard> {
         ),
       ),
     );
+    if (item.goalId != null) GoalSessionContext.clear();
 
     if (result == true && mounted) {
       setState(() {
@@ -642,6 +622,8 @@ class _ChildDashboardState extends State<ChildDashboard> {
       gameId,
       childId: _childId,
       isUrdu: isUrdu,
+      goalId: _gameGoals[gameId]?.goalId,
+      domainId: _gameGoals[gameId]?.domainId,
     );
 
     if (result == true && mounted) {

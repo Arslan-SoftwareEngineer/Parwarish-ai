@@ -9,6 +9,11 @@ class ActiveGoalItem {
   final DateTime assignedAt;
   final String targetStatus; // 'active' | 'completed' | 'paused'
 
+  // Content snapshot written into daily plans (optional for older records).
+  final String? gameId;
+  final String? videoUrl;
+  final String? level;
+
   const ActiveGoalItem({
     required this.goalId,
     required this.domainId,
@@ -16,6 +21,9 @@ class ActiveGoalItem {
     required this.goalTitle,
     required this.assignedAt,
     this.targetStatus = 'active',
+    this.gameId,
+    this.videoUrl,
+    this.level,
   });
 
   factory ActiveGoalItem.fromMap(Map<String, dynamic> map) {
@@ -26,6 +34,9 @@ class ActiveGoalItem {
       goalTitle: (map['goal_title'] ?? map['goalTitle'] ?? '') as String,
       assignedAt: _parseDateTime(map['assigned_at'] ?? map['assignedAt']) ?? DateTime.now(),
       targetStatus: (map['target_status'] ?? map['targetStatus'] ?? 'active') as String,
+      gameId: (map['game_id'] ?? map['gameId']) as String?,
+      videoUrl: (map['video_url'] ?? map['videoUrl']) as String?,
+      level: map['level'] as String?,
     );
   }
 
@@ -37,6 +48,9 @@ class ActiveGoalItem {
       'goal_title': goalTitle,
       'assigned_at': Timestamp.fromDate(assignedAt),
       'target_status': targetStatus,
+      if (gameId != null) 'game_id': gameId,
+      if (videoUrl != null) 'video_url': videoUrl,
+      if (level != null) 'level': level,
     };
   }
 
@@ -47,6 +61,9 @@ class ActiveGoalItem {
     String? goalTitle,
     DateTime? assignedAt,
     String? targetStatus,
+    String? gameId,
+    String? videoUrl,
+    String? level,
   }) {
     return ActiveGoalItem(
       goalId: goalId ?? this.goalId,
@@ -55,6 +72,9 @@ class ActiveGoalItem {
       goalTitle: goalTitle ?? this.goalTitle,
       assignedAt: assignedAt ?? this.assignedAt,
       targetStatus: targetStatus ?? this.targetStatus,
+      gameId: gameId ?? this.gameId,
+      videoUrl: videoUrl ?? this.videoUrl,
+      level: level ?? this.level,
     );
   }
 
@@ -252,5 +272,47 @@ class DailySessionModel {
       sessionLogs: sessionLogs ?? this.sessionLogs,
       therapistReport: therapistReport ?? this.therapistReport,
     );
+  }
+}
+
+/// Goals a therapist planned for one child on one day.
+/// Stored at `children/{childId}/daily_plans/{YYYY-MM-DD}`.
+class DailyPlanModel {
+  final String date; // YYYY-MM-DD
+  final List<ActiveGoalItem> goals;
+  final String assignedByUid;
+  final String assignedByRole;
+  final DateTime updatedAt;
+
+  const DailyPlanModel({
+    required this.date,
+    required this.goals,
+    this.assignedByUid = '',
+    this.assignedByRole = '',
+    required this.updatedAt,
+  });
+
+  factory DailyPlanModel.fromMap(String date, Map<String, dynamic> map) {
+    final raw = map['goals'] as List<dynamic>? ?? [];
+    final updated = map['updated_at'];
+    return DailyPlanModel(
+      date: (map['date'] ?? date) as String,
+      goals: raw.map((g) => ActiveGoalItem.fromMap(Map<String, dynamic>.from(g as Map))).toList(),
+      assignedByUid: (map['assigned_by_uid'] ?? '') as String,
+      assignedByRole: (map['assigned_by_role'] ?? '') as String,
+      updatedAt: updated is Timestamp
+          ? updated.toDate()
+          : (updated is String ? DateTime.tryParse(updated) : null) ?? DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'date': date,
+      'goals': goals.map((g) => g.toMap()).toList(),
+      'assigned_by_uid': assignedByUid,
+      'assigned_by_role': assignedByRole,
+      'updated_at': Timestamp.fromDate(updatedAt),
+    };
   }
 }

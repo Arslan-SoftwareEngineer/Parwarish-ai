@@ -9,6 +9,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
+import '../../../services/goal_session_context.dart';
 
 enum VehiclePartType { chassis, wheels, cabin }
 
@@ -199,6 +200,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
             .doc(_activeChildId)
             .collection('activity_logs')
             .add({
+          ...GoalSessionContext.logFields(),
           'module_name': 'Build Vehicle',
           'interaction_type': 'assembly_game',
           'completed_at': FieldValue.serverTimestamp(),

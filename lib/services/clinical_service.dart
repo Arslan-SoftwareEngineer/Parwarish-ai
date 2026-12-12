@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'firebase_service.dart';
 import '../models/child_profile.dart';
 import '../models/daily_session_model.dart';
+import '../core/constants/clinical_domains.dart';
+import '../core/constants/goal_catalog.dart';
 
 /// Thrown when an unauthorized user (such as a parent) attempts a restricted clinical action.
 class ClinicalAccessDeniedException implements Exception {
@@ -24,6 +26,11 @@ class ClinicalService {
   // In-memory mock & fallback clinical data store
   final Map<String, ChildProfile> _mockChildren = {};
   final Map<String, Map<String, DailySessionModel>> _mockDailySessions = {}; // childId -> { date -> DailySession }
+  final Map<String, Map<String, DailyPlanModel>> _mockDailyPlans = {}; // childId -> { date -> DailyPlan }
+
+  // Admin video overrides from goal_content/{goalId}, cached after first load.
+  final Map<String, String> _videoOverrides = {};
+  bool _videoOverridesLoaded = false;
 
   void init() {
     try {
@@ -207,6 +214,164 @@ class ClinicalService {
     }
 
     return _mockChildren[childId]?.activeGoals ?? [];
+  }
+
+  // ==========================================
+  // DAILY PLANS (goals for a specific day)
+  // ==========================================
+
+  /// Builds a plan entry for [goalId] with its mapped game, video and level.
+  ActiveGoalItem buildPlanGoal(String goalId, {DateTime? assignedAt}) {
+    final def = GoalCatalog.goalById(goalId);
+    final domainId = def?.domainId ?? 1;
+    return ActiveGoalItem(
+      goalId: goalId,
+      domainId: domainId,
+      domainName: ClinicalTaxonomy.getDomainById(domainId)?.name ?? '',
+      goalTitle: def?.titleEn ?? goalId,
+      assignedAt: assignedAt ?? DateTime.now(),
+      gameId: def?.gameId,
+      videoUrl: videoForGoal(goalId),
+      level: def?.level,
+    );
+  }
+
+  /// Save the goals for [childId] on [date] (YYYY-MM-DD) to
+  /// children/{childId}/daily_plans/{date}. Also mirrors them into
+  /// children/{childId}.active_goals as the child's current goals so older
+  /// app builds keep working.
+  Future<DailyPlanModel> pushDailyPlan({
+    required String childId,
+    required String date,
+    required List<ActiveGoalItem> goals,
+    required String callerRole,
+    String callerUid = '',
+    bool updateCurrentGoals = true,
+  }) async {
+    verifyClinicalAuthority(callerRole);
+
+    final enriched = goals.map((g) {
+      final def = GoalCatalog.goalById(g.goalId);
+      return g.copyWith(
+        gameId: g.gameId ?? def?.gameId,
+        videoUrl: g.videoUrl ?? videoForGoal(g.goalId),
+        level: g.level ?? def?.level,
+      );
+    }).toList();
+
+    final plan = DailyPlanModel(
+      date: date,
+      goals: enriched,
+      assignedByUid: callerUid,
+      assignedByRole: callerRole,
+      updatedAt: DateTime.now(),
+    );
+
+    try {
+      if (_firestore != null) {
+        await _firestore!
+            .collection('children')
+            .doc(childId)
+            .collection('daily_plans')
+            .doc(date)
+            .set(plan.toMap());
+      }
+    } catch (e) {
+      debugPrint('Firestore pushDailyPlan error: $e');
+    }
+    _mockDailyPlans.putIfAbsent(childId, () => {})[date] = plan;
+
+    if (updateCurrentGoals) {
+      await pushGoalsToChild(childId: childId, goals: enriched, callerRole: callerRole);
+    }
+    return plan;
+  }
+
+  /// Plan for [childId] on [date] (YYYY-MM-DD), or null when none was saved.
+  Future<DailyPlanModel?> fetchDailyPlan({
+    required String childId,
+    required String date,
+  }) async {
+    try {
+      if (_firestore != null) {
+        final doc = await _firestore!
+            .collection('children')
+            .doc(childId)
+            .collection('daily_plans')
+            .doc(date)
+            .get();
+        if (doc.exists && doc.data() != null) {
+          final plan = DailyPlanModel.fromMap(date, doc.data()!);
+          _mockDailyPlans.putIfAbsent(childId, () => {})[date] = plan;
+          return plan;
+        }
+      }
+    } catch (e) {
+      debugPrint('Firestore fetchDailyPlan fallback: $e');
+    }
+    return _mockDailyPlans[childId]?[date];
+  }
+
+  // ==========================================
+  // GOAL CONTENT (admin video links)
+  // ==========================================
+
+  /// Loads goal_content/{goalId}.video_url overrides once and caches them.
+  Future<void> loadGoalContentOverrides({bool force = false}) async {
+    if (_videoOverridesLoaded && !force) return;
+    try {
+      if (_firestore != null) {
+        final snap = await _firestore!.collection('goal_content').get();
+        for (final doc in snap.docs) {
+          final url = doc.data()['video_url'];
+          if (url is String && url.trim().isNotEmpty) {
+            _videoOverrides[doc.id] = url.trim();
+          }
+        }
+      }
+      _videoOverridesLoaded = true;
+    } catch (e) {
+      debugPrint('Firestore loadGoalContentOverrides fallback: $e');
+    }
+  }
+
+  /// Admin override if set, else the goal's built-in sample video.
+  String videoForGoal(String goalId) =>
+      _videoOverrides[goalId] ?? GoalCatalog.defaultVideoForGoal(goalId);
+
+  bool hasVideoOverride(String goalId) => _videoOverrides.containsKey(goalId);
+
+  /// Set (or clear, with an empty [url]) the video link for a goal. Admin only.
+  Future<void> setGoalVideoUrl({
+    required String goalId,
+    required String url,
+    required String callerRole,
+  }) async {
+    if (callerRole != 'admin') {
+      throw const ClinicalAccessDeniedException(
+          'Access Denied: Only Clinical Administrators can change goal videos.');
+    }
+    final trimmed = url.trim();
+    try {
+      if (_firestore != null) {
+        final ref = _firestore!.collection('goal_content').doc(goalId);
+        if (trimmed.isEmpty) {
+          await ref.delete();
+        } else {
+          await ref.set({
+            'video_url': trimmed,
+            'updated_at': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+        }
+      }
+    } catch (e) {
+      debugPrint('Firestore setGoalVideoUrl error: $e');
+    }
+    if (trimmed.isEmpty) {
+      _videoOverrides.remove(goalId);
+    } else {
+      _videoOverrides[goalId] = trimmed;
+    }
   }
 
   // ==========================================

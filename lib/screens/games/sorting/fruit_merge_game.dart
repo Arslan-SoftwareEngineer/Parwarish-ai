@@ -9,6 +9,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
+import '../../../services/goal_session_context.dart';
 
 enum FruitTier { strawberry, orange, apple }
 
@@ -254,6 +255,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
             .doc(_activeChildId)
             .collection('activity_logs')
             .add({
+          ...GoalSessionContext.logFields(),
           'module_name': 'Fruit Merge',
           'interaction_type': 'sorting_game',
           'completed_at': FieldValue.serverTimestamp(),

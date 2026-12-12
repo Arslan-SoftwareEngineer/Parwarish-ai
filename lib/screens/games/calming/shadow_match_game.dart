@@ -9,6 +9,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
+import '../../../services/goal_session_context.dart';
 
 class ShadowMatchItem {
   final String id;
@@ -235,6 +236,7 @@ class _ShadowMatchGameState extends State<ShadowMatchGame> {
             .doc(_activeChildId)
             .collection('activity_logs')
             .add({
+          ...GoalSessionContext.logFields(),
           'module_name': 'Shadow Match',
           'interaction_type': 'visual_puzzle',
           'completed_at': FieldValue.serverTimestamp(),

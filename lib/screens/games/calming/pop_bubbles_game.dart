@@ -9,6 +9,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
+import '../../../services/goal_session_context.dart';
 
 class FloatingBubble {
   final String id;
@@ -190,6 +191,7 @@ class _PopBubblesGameState extends State<PopBubblesGame> with SingleTickerProvid
             .doc(_activeChildId)
             .collection('activity_logs')
             .add({
+          ...GoalSessionContext.logFields(),
           'module_name': 'Bubble Pop Calm',
           'interaction_type': 'calming_game',
           'completed_at': FieldValue.serverTimestamp(),

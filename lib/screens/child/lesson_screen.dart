@@ -9,6 +9,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../theme/app_theme.dart';
+import '../../services/goal_session_context.dart';
 
 class LessonScreen extends StatefulWidget {
   final String lessonTitle;
@@ -220,6 +221,7 @@ class _LessonScreenState extends State<LessonScreen> {
       final prefs = await SharedPreferences.getInstance();
       final childId = prefs.getString('child_id') ?? 'child_demo_01';
       final logData = {
+        ...GoalSessionContext.logFields(),
         'module_name': widget.lessonTitle,
         'interaction_type': widget.interactionType,
         'completed_at': FieldValue.serverTimestamp(),

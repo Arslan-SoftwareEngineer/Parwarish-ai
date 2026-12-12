@@ -9,6 +9,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
+import '../../../services/goal_session_context.dart';
 
 class WashHandsGame extends StatefulWidget {
   final String? childId;
@@ -268,6 +269,7 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
             .doc(_activeChildId)
             .collection('activity_logs')
             .add({
+          ...GoalSessionContext.logFields(),
           'module_name': 'Wash Hands Routine',
           'interaction_type': 'touch_game',
           'completed_at': FieldValue.serverTimestamp(),

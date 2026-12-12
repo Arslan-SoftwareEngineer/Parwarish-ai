@@ -1,0 +1,25 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "parwarish-ai",
+          "appId": "1:997569502705:android:3ed68a6f7d3d836dba3850",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "parwarish-ai",
+          "configurations": {
+            "android": "1:997569502705:android:3ed68a6f7d3d836dba3850",
+            "web": "1:997569502705:web:8871d7f9019028f8ba3850"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

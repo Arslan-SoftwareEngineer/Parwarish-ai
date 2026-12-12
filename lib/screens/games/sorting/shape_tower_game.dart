@@ -10,6 +10,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
+import '../../../services/goal_session_context.dart';
 
 class ShapeRing {
   final int sizeOrder; // 3 = Large, 2 = Medium, 1 = Small
@@ -188,6 +189,7 @@ class _ShapeTowerGameState extends State<ShapeTowerGame> {
             .doc(_activeChildId)
             .collection('activity_logs')
             .add({
+          ...GoalSessionContext.logFields(),
           'module_name': 'Shape Tower',
           'interaction_type': 'sorting_game',
           'completed_at': FieldValue.serverTimestamp(),

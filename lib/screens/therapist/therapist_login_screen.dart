@@ -320,20 +320,6 @@ class _TherapistLoginScreenState extends State<TherapistLoginScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-
-                // Parent Gatekeeping Simulator button
-                OutlinedButton.icon(
-                  key: const Key('simulate_parent_btn'),
-                  onPressed: () => _handleQuickDemo('parent'),
-                  icon: const Icon(Icons.block_rounded, size: 16, color: Color(0xFFF87171)),
-                  label: const Text('Simulate Parent Access (Test Rejection)', style: TextStyle(color: Color(0xFFF87171), fontSize: 12)),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFEF4444)),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
               ],
             ),
           ),

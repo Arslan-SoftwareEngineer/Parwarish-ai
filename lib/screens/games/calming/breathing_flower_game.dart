@@ -9,6 +9,7 @@ import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
+import '../../../services/goal_session_context.dart';
 
 enum BreathPhase { inhale, hold, exhale }
 
@@ -150,6 +151,7 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
             .doc(_activeChildId)
             .collection('activity_logs')
             .add({
+          ...GoalSessionContext.logFields(),
           'module_name': 'Breathing Flower',
           'interaction_type': 'calming_game',
           'completed_at': FieldValue.serverTimestamp(),

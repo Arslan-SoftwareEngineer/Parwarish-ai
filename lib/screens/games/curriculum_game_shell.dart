@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/celebration_overlay.dart';
+import '../../services/goal_session_context.dart';
 
 /// Shared Firestore logger for curriculum games.
 Future<void> logCurriculumGameActivity({
@@ -21,6 +22,7 @@ Future<void> logCurriculumGameActivity({
           .doc(childId)
           .collection('activity_logs')
           .add({
+        ...GoalSessionContext.logFields(),
         'module_name': moduleName,
         'interaction_type': interactionType,
         'skill_category': skillCategory,

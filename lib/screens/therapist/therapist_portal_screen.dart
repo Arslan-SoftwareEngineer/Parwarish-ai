@@ -5,6 +5,7 @@ import '../../models/child_profile.dart';
 import '../../models/daily_session_model.dart';
 import '../../core/constants/clinical_domains.dart';
 import '../../core/constants/curriculum_guide.dart';
+import '../../core/constants/goal_catalog.dart';
 import '../games/games_registry.dart';
 import 'therapist_login_screen.dart';
 
@@ -32,6 +33,15 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
   int _selectedDomainId = 1;
   final Set<String> _pendingGoalIds = {};
 
+  // Daily plan (goals for a chosen day)
+  String _planDate = _formatDate(DateTime.now());
+  int _planRepeatDays = 1;
+  DailyPlanModel? _planForDate;
+  bool _isPlanSaving = false;
+  String _goalLevelFilter = 'all'; // all | core | beginning | intermediate | advanced
+  final TextEditingController _goalSearchController = TextEditingController();
+  String _goalSearch = '';
+
   // Curriculum & Categorized Games Browser filters
   CurriculumLevel _selectedCurriculumLevel = CurriculumLevel.intermediate;
   SkillPillar? _selectedPillarFilter;
@@ -52,12 +62,16 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
     _searchController.addListener(() {
       setState(() => _searchQuery = _searchController.text.trim().toLowerCase());
     });
+    _goalSearchController.addListener(() {
+      setState(() => _goalSearch = _goalSearchController.text.trim().toLowerCase());
+    });
     _loadClinicalData();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _goalSearchController.dispose();
     _reportObservationsController.dispose();
     _reportStrengthsController.dispose();
     _reportConcernsController.dispose();
@@ -86,12 +100,15 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
       _populateReportFields(session.therapistReport);
     }
 
+    await ClinicalService.instance.loadGoalContentOverrides();
+
     if (mounted) {
       setState(() {
         _children = children;
         _currentSession = session;
         _isLoading = false;
       });
+      await _loadPlanForDate();
     }
   }
 
@@ -132,6 +149,7 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
         _currentSession = session;
         _isLoading = false;
       });
+      await _loadPlanForDate();
     }
   }
 
@@ -781,6 +799,9 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
     }
 
     final activeDomain = ClinicalTaxonomy.getDomainById(_selectedDomainId) ?? ClinicalTaxonomy.domains.first;
+    final isSearching = _goalSearch.isNotEmpty;
+    final plannedIds = _planForDate?.goals.map((g) => g.goalId).toSet() ?? <String>{};
+    final isToday = _planDate == _formatDate(DateTime.now());
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -820,17 +841,29 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Map goals across 22 behavioral domains. Assigned goals dynamically drive child mobile lessons.',
+                        'Pick a day and the goals for that day across 22 domains '
+                        '(${GoalCatalog.all.length} goals incl. Maurice B/I/A). The child app shows only that day\'s goals.',
                         style: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _planForDate == null
+                            ? 'No plan saved for $_planDate yet • ${_pendingGoalIds.length} selected'
+                            : '${_planForDate!.goals.length} goals planned for $_planDate • ${_pendingGoalIds.length} selected',
+                        key: const Key('plan_status_text'),
+                        style: const TextStyle(color: Color(0xFF5EEAD4), fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 12),
                 ElevatedButton.icon(
                   key: const Key('push_goals_btn'),
-                  onPressed: _pushGoalsToChild,
+                  onPressed: _isPlanSaving ? null : _pushGoalsToChild,
                   icon: const Icon(Icons.cloud_upload_rounded, size: 18),
-                  label: const Text('Push Goals to Child App'),
+                  label: Text(_planRepeatDays > 1
+                      ? 'Assign ${_pendingGoalIds.length} goals × $_planRepeatDays days'
+                      : 'Assign ${_pendingGoalIds.length} goals for $_planDate'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF0D9488),
                     foregroundColor: Colors.white,
@@ -841,9 +874,71 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
 
-          // Two Column Studio: Domain Selector on Left, Sub-Goals Checklist on Right
+          // Day picker, repeat, search and level filter (one compact row)
+          Row(
+            children: [
+              OutlinedButton.icon(
+                key: const Key('plan_date_picker_btn'),
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: DateTime.parse(_planDate),
+                    firstDate: DateTime(2024),
+                    lastDate: DateTime.now().add(const Duration(days: 365)),
+                  );
+                  if (picked != null) await _onPlanDateChanged(picked);
+                },
+                icon: const Icon(Icons.event_rounded, size: 16),
+                label: Text(isToday ? 'Today' : _planDate),
+              ),
+              const SizedBox(width: 8),
+              DropdownButton<int>(
+                key: const Key('plan_repeat_dropdown'),
+                value: _planRepeatDays,
+                underline: const SizedBox.shrink(),
+                items: const [1, 3, 5, 7, 14]
+                    .map((n) => DropdownMenuItem(value: n, child: Text(n == 1 ? 'Once' : '$n days')))
+                    .toList(),
+                onChanged: (v) => setState(() => _planRepeatDays = v ?? 1),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  key: const Key('goal_search_field'),
+                  controller: _goalSearchController,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                    hintText: 'Search all goals',
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              DropdownButton<String>(
+                key: const Key('goal_level_filter'),
+                value: _goalLevelFilter,
+                underline: const SizedBox.shrink(),
+                items: const {
+                  'all': 'All levels',
+                  'core': 'Core',
+                  'beginning': 'B',
+                  'intermediate': 'I',
+                  'advanced': 'A',
+                }.entries
+                    .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                    .toList(),
+                onChanged: (v) => setState(() => _goalLevelFilter = v ?? 'all'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Two Column Studio: Domain Selector on Left, Goals Checklist on Right
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -873,10 +968,13 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
                           itemCount: ClinicalTaxonomy.domains.length,
                           itemBuilder: (context, index) {
                             final d = ClinicalTaxonomy.domains[index];
-                            final isDomainSelected = d.id == _selectedDomainId;
+                            final isDomainSelected = !isSearching && d.id == _selectedDomainId;
+                            final total = _filteredGoals(d.id).length;
 
-                            // Count assigned goals in this domain
-                            final countInDomain = _pendingGoalIds.where((gid) => gid.startsWith('g_${d.id.toString().padLeft(2, '0')}')).length;
+                            // Count selected goals in this domain
+                            final countInDomain = _pendingGoalIds
+                                .where((gid) => GoalCatalog.goalById(gid)?.domainId == d.id)
+                                .length;
 
                             return Material(
                               color: Colors.transparent,
@@ -886,7 +984,7 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
                                 selectedTileColor: const Color(0xFFF0FDFA),
                                 leading: Icon(d.icon, color: isDomainSelected ? const Color(0xFF0D9488) : d.themeColor, size: 20),
                                 title: Text(
-                                  '${d.id}. ${d.name}',
+                                  '${d.id}. ${d.name} ($total)',
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: isDomainSelected ? FontWeight.bold : FontWeight.w500,
@@ -906,7 +1004,10 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
                                         ),
                                       )
                                     : null,
-                                onTap: () => setState(() => _selectedDomainId = d.id),
+                                onTap: () => setState(() {
+                                  _selectedDomainId = d.id;
+                                  _goalSearchController.clear();
+                                }),
                               ),
                             );
                           },
@@ -918,7 +1019,7 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
               ),
               const SizedBox(width: 20),
 
-              // Sub-Goals Picker on Right
+              // Goals Picker on Right
               Expanded(
                 flex: 6,
                 child: Container(
@@ -929,99 +1030,54 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(activeDomain.icon, color: activeDomain.themeColor, size: 24),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                  child: isSearching
+                      ? _buildGoalSearchResults(plannedIds)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-                                Text(
-                                  activeDomain.name,
-                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
-                                ),
-                                Text(
-                                  activeDomain.description,
-                                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                Icon(activeDomain.icon, color: activeDomain.themeColor, size: 24),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        activeDomain.name,
+                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                                      ),
+                                      Text(
+                                        activeDomain.description,
+                                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      const Divider(color: Color(0xFFF1F5F9)),
-                      const SizedBox(height: 8),
-
-                      const Text(
-                        'Target Goal Checklist (Select to Assign)',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF475569)),
-                      ),
-                      const SizedBox(height: 12),
-
-                      Expanded(
-                        child: ListView.builder(
-                          itemCount: activeDomain.subGoals.length,
-                          itemBuilder: (context, idx) {
-                            final g = activeDomain.subGoals[idx];
-                            final isChecked = _pendingGoalIds.contains(g.goalId);
-
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: Material(
-                                color: isChecked ? const Color(0xFFF0FDFA) : const Color(0xFFF8FAFC),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  side: BorderSide(
-                                    color: isChecked ? const Color(0xFF0D9488) : const Color(0xFFE2E8F0),
-                                    width: isChecked ? 1.5 : 1,
-                                  ),
-                                ),
-                                child: CheckboxListTile(
-                                key: Key('goal_checkbox_${g.goalId}'),
-                                value: isChecked,
-                                activeColor: const Color(0xFF0D9488),
-                                title: Text(
-                                  g.title,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B)),
-                                ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const SizedBox(height: 4),
-                                    Text(g.description, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                                    const SizedBox(height: 6),
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 4,
-                                      children: [
-                                        _buildBadge('Module: ${g.moduleName}', const Color(0xFFE0E7FF), const Color(0xFF3730A3)),
-                                        _buildBadge(g.interactionType.toUpperCase(), const Color(0xFFFEF3C7), const Color(0xFF92400E)),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                                onChanged: (val) {
-                                  setState(() {
-                                    if (val == true) {
-                                      _pendingGoalIds.add(g.goalId);
-                                    } else {
-                                      _pendingGoalIds.remove(g.goalId);
-                                    }
-                                  });
-                                },
-                              ),
+                            const SizedBox(height: 12),
+                            const Divider(color: Color(0xFFF1F5F9)),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Target Goal Checklist (Select to Assign)',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF475569)),
                             ),
-                          );
-                        },
+                            const SizedBox(height: 12),
+                            Expanded(
+                              child: Builder(builder: (context) {
+                                final goals = _filteredGoals(activeDomain.id);
+                                if (goals.isEmpty) {
+                                  return const Center(child: Text('No goals match this level filter.'));
+                                }
+                                return ListView.builder(
+                                  itemCount: goals.length,
+                                  itemBuilder: (context, idx) => _buildGoalTile(goals[idx], plannedIds),
+                                );
+                              }),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ],
@@ -1031,41 +1087,269 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
     );
   }
 
-  Future<void> _pushGoalsToChild() async {
-    if (_selectedChild == null) return;
+  /// Goals of a domain after the level filter and search box.
+  List<GoalDefinition> _filteredGoals(int domainId) {
+    return GoalCatalog.goalsForDomain(domainId).where((g) {
+      if (_goalLevelFilter != 'all' && g.level != _goalLevelFilter) return false;
+      if (_goalSearch.isEmpty) return true;
+      return g.titleEn.toLowerCase().contains(_goalSearch) ||
+          g.bookArea.toLowerCase().contains(_goalSearch) ||
+          g.id.toLowerCase().contains(_goalSearch);
+    }).toList();
+  }
 
-    // Build ActiveGoalItem list
-    final List<ActiveGoalItem> newActiveGoals = [];
-    for (final domain in ClinicalTaxonomy.domains) {
-      for (final subGoal in domain.subGoals) {
-        if (_pendingGoalIds.contains(subGoal.goalId)) {
-          newActiveGoals.add(
-            ActiveGoalItem(
-              goalId: subGoal.goalId,
-              domainId: domain.id,
-              domainName: domain.name,
-              goalTitle: subGoal.title,
-              assignedAt: DateTime.now(),
+  /// Search results across all domains, grouped in expandable domain sections.
+  Widget _buildGoalSearchResults(Set<String> plannedIds) {
+    final sections = <Widget>[];
+    var total = 0;
+    for (final d in ClinicalTaxonomy.domains) {
+      final goals = _filteredGoals(d.id);
+      if (goals.isEmpty) continue;
+      total += goals.length;
+      sections.add(ExpansionTile(
+        key: Key('goal_search_domain_${d.id}'),
+        initiallyExpanded: true,
+        leading: Icon(d.icon, color: d.themeColor, size: 20),
+        title: Text('${d.id}. ${d.name} (${goals.length})',
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+        children: goals.map((g) => _buildGoalTile(g, plannedIds)).toList(),
+      ));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('$total goals match "$_goalSearch"',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF475569))),
+        const SizedBox(height: 8),
+        Expanded(
+          child: sections.isEmpty
+              ? const Center(child: Text('No goals found.'))
+              : ListView(children: sections),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGoalTile(GoalDefinition g, Set<String> plannedIds) {
+    final isChecked = _pendingGoalIds.contains(g.id);
+    final isPlanned = plannedIds.contains(g.id);
+    final game = g.gameId != null ? GamesRegistry.getGameById(g.gameId!) : null;
+    final isAdmin = AuthService.instance.userRole == 'admin';
+    final hasCustomVideo = ClinicalService.instance.hasVideoOverride(g.id);
+
+    const levelColors = {
+      'B': [Color(0xFFDCFCE7), Color(0xFF166534)],
+      'I': [Color(0xFFDBEAFE), Color(0xFF1E40AF)],
+      'A': [Color(0xFFF3E8FF), Color(0xFF6B21A8)],
+      'C': [Color(0xFFF1F5F9), Color(0xFF475569)],
+    };
+    final lc = levelColors[g.levelBadge]!;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: isChecked ? const Color(0xFFF0FDFA) : const Color(0xFFF8FAFC),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: isChecked ? const Color(0xFF0D9488) : const Color(0xFFE2E8F0),
+            width: isChecked ? 1.5 : 1,
+          ),
+        ),
+        child: CheckboxListTile(
+          key: Key('goal_checkbox_${g.id}'),
+          value: isChecked,
+          activeColor: const Color(0xFF0D9488),
+          title: Text(
+            g.titleEn,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B)),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 4),
+              Text(g.description, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _buildBadge(g.levelBadge == 'C' ? 'Core' : g.levelBadge, lc[0], lc[1]),
+                  _buildBadge(
+                    game != null ? 'Game: ${game.titleEn}' : 'No game',
+                    const Color(0xFFE0E7FF),
+                    const Color(0xFF3730A3),
+                  ),
+                  _buildBadge(g.interactionType.toUpperCase(), const Color(0xFFFEF3C7), const Color(0xFF92400E)),
+                  if (hasCustomVideo) _buildBadge('Custom video', const Color(0xFFFFE4E6), const Color(0xFF9F1239)),
+                  if (isPlanned) _buildBadge('Planned $_planDate', const Color(0xFFCCFBF1), const Color(0xFF0F766E)),
+                  if (isAdmin)
+                    InkWell(
+                      key: Key('edit_goal_video_${g.id}'),
+                      onTap: () => _editGoalVideo(g),
+                      borderRadius: BorderRadius.circular(6),
+                      child: const Padding(
+                        padding: EdgeInsets.all(2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.edit_rounded, size: 14, color: Color(0xFF0284C7)),
+                            SizedBox(width: 2),
+                            Text('Video', style: TextStyle(fontSize: 11, color: Color(0xFF0284C7))),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          onChanged: (val) {
+            setState(() {
+              if (val == true) {
+                _pendingGoalIds.add(g.id);
+              } else {
+                _pendingGoalIds.remove(g.id);
+              }
+            });
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Admin only: set the video link the child app plays for this goal.
+  Future<void> _editGoalVideo(GoalDefinition g) async {
+    final controller = TextEditingController(text: ClinicalService.instance.videoForGoal(g.id));
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Video for: ${g.titleEn}'),
+        content: SizedBox(
+          width: 480,
+          child: TextField(
+            key: const Key('goal_video_url_field'),
+            controller: controller,
+            decoration: const InputDecoration(
+              labelText: 'Video URL (leave empty to use the default clip)',
             ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            key: const Key('save_goal_video_btn'),
+            onPressed: () => Navigator.pop(ctx, controller.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result == null) return;
+
+    final trimmed = result.trim();
+    if (trimmed.isNotEmpty) {
+      final uri = Uri.tryParse(trimmed);
+      if (uri == null || !(uri.scheme == 'http' || uri.scheme == 'https')) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Please enter a valid http(s) video link.')),
           );
         }
+        return;
       }
     }
+    try {
+      await ClinicalService.instance.setGoalVideoUrl(
+        goalId: g.id,
+        url: trimmed == GoalCatalog.defaultVideoForGoal(g.id) ? '' : trimmed,
+        callerRole: AuthService.instance.userRole,
+      );
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(trimmed.isEmpty ? 'Video reset to default.' : 'Video saved for ${g.titleEn}.')),
+        );
+      }
+    } on ClinicalAccessDeniedException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
 
-    await ClinicalService.instance.pushGoalsToChild(
+  Future<void> _loadPlanForDate({bool resetSelection = true}) async {
+    if (_selectedChild == null) return;
+    final plan = await ClinicalService.instance.fetchDailyPlan(
       childId: _selectedChild!.id,
-      goals: newActiveGoals,
-      callerRole: AuthService.instance.userRole,
+      date: _planDate,
     );
+    if (!mounted) return;
+    setState(() {
+      _planForDate = plan;
+      if (resetSelection) {
+        _pendingGoalIds
+          ..clear()
+          ..addAll(plan != null
+              ? plan.goals.map((g) => g.goalId)
+              : _selectedChild!.activeGoals.map((g) => g.goalId));
+      }
+    });
+  }
 
+  Future<void> _onPlanDateChanged(DateTime day) async {
+    setState(() => _planDate = _formatDate(day));
+    await _loadPlanForDate();
+  }
+
+  Future<void> _pushGoalsToChild() async {
+    if (_selectedChild == null) return;
+    setState(() => _isPlanSaving = true);
+
+    // Keep catalog order (domain, then core / B / I / A).
+    final selected = GoalCatalog.all.where((g) => _pendingGoalIds.contains(g.id)).toList();
+    final newActiveGoals = selected.map((g) => ClinicalService.instance.buildPlanGoal(g.id)).toList();
+
+    final start = DateTime.parse(_planDate);
+    final dates = <String>[];
+    for (var i = 0; i < _planRepeatDays; i++) {
+      dates.add(_formatDate(start.add(Duration(days: i))));
+    }
+
+    try {
+      for (var i = 0; i < dates.length; i++) {
+        await ClinicalService.instance.pushDailyPlan(
+          childId: _selectedChild!.id,
+          date: dates[i],
+          goals: newActiveGoals,
+          callerRole: AuthService.instance.userRole,
+          callerUid: AuthService.instance.currentUserUid,
+          // Mirror into active_goals once per save.
+          updateCurrentGoals: i == 0,
+        );
+      }
+    } on ClinicalAccessDeniedException catch (e) {
+      if (mounted) {
+        setState(() => _isPlanSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+      return;
+    }
+
+    if (!mounted) return;
     setState(() {
       _selectedChild = _selectedChild!.copyWith(activeGoals: newActiveGoals);
+      _isPlanSaving = false;
     });
+    await _loadPlanForDate(resetSelection: false);
 
     if (mounted) {
+      final when = dates.length == 1 ? dates.first : '${dates.first} to ${dates.last}';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Successfully pushed ${newActiveGoals.length} goals to ${_selectedChild!.name}! Mobile app updated.'),
+          content: Text('Successfully pushed ${newActiveGoals.length} goals to ${_selectedChild!.name} for $when! Mobile app updated.'),
           backgroundColor: const Color(0xFF0D9488),
         ),
       );

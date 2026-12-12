@@ -1,0 +1,90 @@
+{
+  "project_info": {
+    "project_number": "997569502705",
+    "project_id": "parwarish-ai",
+    "storage_bucket": "parwarish-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:997569502705:android:f69d4dcb4c6a6ff5ba3850",
+        "android_client_info": {
+          "package_name": "com.example.parwarish_ai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "997569502705-m0huhku959d63istsvhesv329f50ffji.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.parwarish_ai",
+            "certificate_hash": "ec00adb7be29cd3c8c680fa6cd77dac3b3629092"
+          }
+        },
+        {
+          "client_id": "997569502705-4p13e452ra2o39p2t8vnav6rhgoov4um.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZ3irlbOOJPRgA_96EiHs4gH3e781Ecwc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "997569502705-4p13e452ra2o39p2t8vnav6rhgoov4um.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "997569502705-9a70hrvd1873u85tfttvbkobtanbiu08.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.parwarishAi"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:997569502705:android:3ed68a6f7d3d836dba3850",
+        "android_client_info": {
+          "package_name": "com.parwarish.parwarish_ai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "997569502705-4p13e452ra2o39p2t8vnav6rhgoov4um.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZ3irlbOOJPRgA_96EiHs4gH3e781Ecwc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "997569502705-4p13e452ra2o39p2t8vnav6rhgoov4um.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "997569502705-9a70hrvd1873u85tfttvbkobtanbiu08.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.parwarishAi"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

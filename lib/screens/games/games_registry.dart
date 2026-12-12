@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/curriculum_guide.dart';
+import '../../services/goal_session_context.dart';
 import 'adl/wash_hands_game.dart';
 import 'adl/pack_bag_game.dart';
 import 'adl/brush_teeth_game.dart';
@@ -521,14 +522,28 @@ class GamesRegistry {
     String gameId, {
     String? childId,
     bool? isUrdu,
+    String? goalId,
+    int? domainId,
   }) async {
     final game = getGameById(gameId);
     if (game == null) return false;
 
-    return Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (ctx) => game.builder(ctx, childId: childId, isUrdu: isUrdu),
-      ),
-    );
+    // Tag activity logs written by the game with the goal it was opened for.
+    if (goalId != null) {
+      GoalSessionContext.set(goalId: goalId, domainId: domainId ?? 0);
+    }
+    try {
+      return await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          settings: RouteSettings(
+            name: 'game/$gameId',
+            arguments: {'goal_id': goalId, 'domain_id': domainId},
+          ),
+          builder: (ctx) => game.builder(ctx, childId: childId, isUrdu: isUrdu),
+        ),
+      );
+    } finally {
+      if (goalId != null) GoalSessionContext.clear();
+    }
   }
 }

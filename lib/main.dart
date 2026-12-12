@@ -17,6 +17,7 @@ import 'screens/therapist/therapist_portal_screen.dart';
 import 'screens/therapist/therapist_login_screen.dart';
 import 'screens/auth/child_login_screen.dart';
 import 'theme/app_theme.dart';
+import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,7 +32,9 @@ Future<void> main() async {
 
   // Initialize Firebase (with graceful fallback)
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   } catch (e) {
     debugPrint('Firebase.initializeApp() warning: $e');
   }
