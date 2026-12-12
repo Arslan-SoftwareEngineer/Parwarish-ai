@@ -309,12 +309,50 @@ class _ChildDashboardState extends State<ChildDashboard> {
 
   GameMetadata? _getGameForGoal(ActiveGoalItem goal) {
     final title = goal.goalTitle.toLowerCase();
+    final id = goal.goalId;
     final domain = goal.domainId;
+
+    // Exact goalId mappings for Maurice curriculum goals
+    switch (id) {
+      case 'g_01_03':
+      case 'g_04_01':
+      case 'g_04_02':
+        return GamesRegistry.getGameById('attending_name_eye');
+      case 'g_01_04':
+      case 'g_01_05':
+        return GamesRegistry.getGameById('receptive_explorer');
+      case 'g_01_06':
+        return GamesRegistry.getGameById('wh_questions_story');
+      case 'g_02_01':
+      case 'g_02_02':
+      case 'g_02_04':
+      case 'g_02_05':
+        return GamesRegistry.getGameById('expressive_sentence_builder');
+      case 'g_02_06':
+      case 'g_06_04':
+      case 'g_18_03':
+        return GamesRegistry.getGameById('abstract_reasoning');
+      case 'g_03_01':
+      case 'g_03_02':
+      case 'g_03_03':
+      case 'g_03_04':
+        return GamesRegistry.getGameById('social_turn_taking');
+      case 'g_05_04':
+        return GamesRegistry.getGameById('block_pattern_imitation');
+      case 'g_09_04':
+      case 'g_09_03':
+        return GamesRegistry.getGameById('getting_dressed_fasteners');
+      case 'g_16_03':
+      case 'g_17_03':
+        return GamesRegistry.getGameById('pre_academic_match');
+    }
 
     if (title.contains('hand') || title.contains('wash') || domain == 8) {
       return GamesRegistry.getGameById('wash_hands');
     } else if (title.contains('teeth') || title.contains('brush teeth')) {
       return GamesRegistry.getGameById('brush_teeth');
+    } else if (title.contains('dress') || title.contains('fastener') || title.contains('zipper') || title.contains('button')) {
+      return GamesRegistry.getGameById('getting_dressed_fasteners');
     } else if (title.contains('laundry') || domain == 16) {
       return GamesRegistry.getGameById('laundry_sort');
     } else if (title.contains('breath') || domain == 7) {
@@ -333,6 +371,14 @@ class _ChildDashboardState extends State<ChildDashboard> {
       return GamesRegistry.getGameById('build_vehicle');
     } else if (title.contains('shadow') || domain == 18) {
       return GamesRegistry.getGameById('shadow_match');
+    } else if (domain == 1) {
+      return GamesRegistry.getGameById('receptive_explorer');
+    } else if (domain == 2) {
+      return GamesRegistry.getGameById('expressive_sentence_builder');
+    } else if (domain == 3 || domain == 4) {
+      return GamesRegistry.getGameById('attending_name_eye');
+    } else if (domain == 5) {
+      return GamesRegistry.getGameById('block_pattern_imitation');
     }
     return null;
   }
@@ -1569,6 +1615,24 @@ class _ChildDashboardState extends State<ChildDashboard> {
                             style: const TextStyle(
                               fontSize: 12,
                               color: AppTheme.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: game.skillCategoryInfo.color.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              isUrdu
+                                  ? game.skillCategoryInfo.childLabelUr
+                                  : game.skillCategoryInfo.childLabelEn,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: game.skillCategoryInfo.color,
+                              ),
                             ),
                           ),
                         ],

@@ -195,9 +195,9 @@ void main() {
       expect(find.text('Shadow Match Puzzle'), findsOneWidget);
     });
 
-    testWidgets('GamesRegistry registers all 11 games across ADL, Sorting, and Calming suites',
+    testWidgets('GamesRegistry registers all 20 games across ADL, Sorting, Calming, and Curriculum suites',
         (WidgetTester tester) async {
-      expect(GamesRegistry.allGames.length, 11);
+      expect(GamesRegistry.allGames.length, 20);
 
       // Check all IDs exist
       final ids = GamesRegistry.allGames.map((g) => g.id).toList();

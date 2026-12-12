@@ -4,6 +4,8 @@ import '../../services/clinical_service.dart';
 import '../../models/child_profile.dart';
 import '../../models/daily_session_model.dart';
 import '../../core/constants/clinical_domains.dart';
+import '../../core/constants/curriculum_guide.dart';
+import '../games/games_registry.dart';
 import 'therapist_login_screen.dart';
 
 class TherapistPortalScreen extends StatefulWidget {
@@ -29,6 +31,11 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
   // Studio Domain filter
   int _selectedDomainId = 1;
   final Set<String> _pendingGoalIds = {};
+
+  // Curriculum & Categorized Games Browser filters
+  CurriculumLevel _selectedCurriculumLevel = CurriculumLevel.intermediate;
+  SkillPillar? _selectedPillarFilter;
+  SkillCategory? _selectedSkillCategoryFilter;
 
   // Report Generator Form Controllers
   final _reportObservationsController = TextEditingController();
@@ -195,6 +202,7 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
                             _buildGoalAssignmentStudioView(),
                             _buildTelemetryInspectorView(),
                             _buildReportGeneratorView(),
+                            _buildCurriculumGuideView(),
                           ],
                         ),
                 ),
@@ -411,6 +419,7 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
           _buildNavItem(1, 'Goal Studio', Icons.track_changes_rounded, isWide, 'nav_goals_btn'),
           _buildNavItem(2, 'Telemetry Inspector', Icons.analytics_rounded, isWide, 'nav_telemetry_btn'),
           _buildNavItem(3, 'Daily Report', Icons.assignment_turned_in_rounded, isWide, 'nav_report_btn'),
+          _buildNavItem(4, 'Curriculum & Games', Icons.menu_book_rounded, isWide, 'nav_curriculum_btn'),
 
           const Spacer(),
 
@@ -1608,6 +1617,321 @@ class _TherapistPortalScreenState extends State<TherapistPortalScreen> {
           ],
         );
       },
+    );
+  }
+
+  // ==========================================
+  // VIEW 5: CURRICULUM GUIDE & CATEGORIZED GAMES
+  // ==========================================
+  Widget _buildCurriculumGuideView() {
+    final filteredGames = GamesRegistry.allGames.where((g) {
+      if (_selectedPillarFilter != null && g.skillPillar != _selectedPillarFilter) {
+        return false;
+      }
+      if (_selectedSkillCategoryFilter != null &&
+          g.skillCategory != _selectedSkillCategoryFilter) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    final filteredItems = CurriculumGuideData.allItems.where((item) {
+      if (item.level != _selectedCurriculumLevel) return false;
+      if (_selectedPillarFilter != null && item.pillar != _selectedPillarFilter) {
+        return false;
+      }
+      if (_selectedSkillCategoryFilter != null &&
+          item.category != _selectedSkillCategoryFilter) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Banner
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D9488).withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.menu_book_rounded, color: Color(0xFF14B8A6), size: 28),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'ABA Curriculum Guide & Skill-Categorized Games',
+                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Maurice (1996) Intermediate & Advanced Guides mapped to ${GamesRegistry.allGames.length} interactive games (${CurriculumGuideData.allItems.length} skills).',
+                        style: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_selectedChild != null)
+                  ElevatedButton.icon(
+                    key: const Key('curriculum_push_goals_btn'),
+                    onPressed: _pushGoalsToChild,
+                    icon: const Icon(Icons.cloud_upload_rounded, size: 18),
+                    label: Text('Push (${_pendingGoalIds.length}) to ${_selectedChild!.name}'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0D9488),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Pillar + Level Filters
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ChoiceChip(
+                key: const Key('pillar_chip_all'),
+                label: const Text('All Skills'),
+                selected: _selectedPillarFilter == null,
+                onSelected: (_) => setState(() {
+                  _selectedPillarFilter = null;
+                  _selectedSkillCategoryFilter = null;
+                }),
+              ),
+              ChoiceChip(
+                key: const Key('pillar_chip_language'),
+                label: const Text('Language Skills'),
+                selected: _selectedPillarFilter == SkillPillar.language,
+                onSelected: (_) => setState(() {
+                  _selectedPillarFilter = SkillPillar.language;
+                  _selectedSkillCategoryFilter = null;
+                }),
+              ),
+              ChoiceChip(
+                key: const Key('pillar_chip_behavioral'),
+                label: const Text('Behavioral & Life Skills'),
+                selected: _selectedPillarFilter == SkillPillar.behavioral,
+                onSelected: (_) => setState(() {
+                  _selectedPillarFilter = SkillPillar.behavioral;
+                  _selectedSkillCategoryFilter = null;
+                }),
+              ),
+              const SizedBox(width: 12),
+              SegmentedButton<CurriculumLevel>(
+                segments: const [
+                  ButtonSegment(
+                    value: CurriculumLevel.intermediate,
+                    label: Text('Intermediate Guide'),
+                  ),
+                  ButtonSegment(
+                    value: CurriculumLevel.advanced,
+                    label: Text('Advanced Guide'),
+                  ),
+                ],
+                selected: {_selectedCurriculumLevel},
+                onSelectionChanged: (sel) =>
+                    setState(() => _selectedCurriculumLevel = sel.first),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Skill Category Chips
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: SkillCategory.values
+                .where((c) =>
+                    _selectedPillarFilter == null ||
+                    CurriculumGuideData.infoFor(c).pillar == _selectedPillarFilter)
+                .map((cat) {
+              final info = CurriculumGuideData.infoFor(cat);
+              final isSelected = _selectedSkillCategoryFilter == cat;
+              return FilterChip(
+                key: Key('skill_cat_chip_${cat.name}'),
+                avatar: Icon(info.icon, size: 16, color: isSelected ? Colors.white : info.color),
+                label: Text(info.titleEn),
+                selected: isSelected,
+                selectedColor: info.color,
+                labelStyle: TextStyle(
+                  color: isSelected ? Colors.white : const Color(0xFF334155),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+                onSelected: (val) => setState(() {
+                  _selectedSkillCategoryFilter = val ? cat : null;
+                }),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 24),
+
+          // Categorized Interactive Games Grid
+          Text(
+            'Categorized Interactive Games (${filteredGames.length})',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1E293B)),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 14,
+            runSpacing: 14,
+            children: filteredGames.map((game) {
+              final catInfo = game.skillCategoryInfo;
+              return Container(
+                width: 310,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: game.themeColor.withOpacity(0.25)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: game.themeColor.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(game.icon, color: game.themeColor, size: 22),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                game.titleEn,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B)),
+                              ),
+                              Text(
+                                '${game.skillPillar == SkillPillar.language ? "Language" : "Behavioral"} • ${catInfo.titleEn}',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: catInfo.color),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      game.descriptionEn,
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (game.curriculumHighlights.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: game.curriculumHighlights
+                            .take(2)
+                            .map((h) => _buildBadge(h, const Color(0xFFF1F5F9), const Color(0xFF475569)))
+                            .toList(),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 28),
+
+          // Maurice Curriculum Items Checklist
+          Text(
+            '${_selectedCurriculumLevel == CurriculumLevel.intermediate ? "Intermediate" : "Advanced"} Curriculum Skills (${filteredItems.length})',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1E293B)),
+          ),
+          const SizedBox(height: 12),
+          Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: filteredItems.length,
+              separatorBuilder: (_, __) => const Divider(color: Color(0xFFF1F5F9), height: 1),
+              itemBuilder: (context, idx) {
+                final item = filteredItems[idx];
+                final isAssigned = _pendingGoalIds.contains(item.mappedGoalId);
+                final info = CurriculumGuideData.infoFor(item.category);
+                final mappedGame = GamesRegistry.getGameById(item.mappedGameId);
+
+                return CheckboxListTile(
+                  key: Key('curriculum_item_${item.id}'),
+                  value: isAssigned,
+                  activeColor: const Color(0xFF0D9488),
+                  title: Text(
+                    '${item.sectionTitle} #${item.itemNumber}: ${item.titleEn}',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B)),
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 4),
+                      Text(
+                        'ABA Teaching Procedure: ${item.therapistTip}',
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          _buildBadge(info.titleEn, info.color.withOpacity(0.12), info.color),
+                          if (mappedGame != null)
+                            _buildBadge('Game: ${mappedGame.titleEn}', const Color(0xFFE0E7FF), const Color(0xFF3730A3)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  onChanged: (val) {
+                    setState(() {
+                      if (val == true) {
+                        _pendingGoalIds.add(item.mappedGoalId);
+                      } else {
+                        _pendingGoalIds.remove(item.mappedGoalId);
+                      }
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
