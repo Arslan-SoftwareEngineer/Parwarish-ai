@@ -209,7 +209,7 @@ Never commit these files:
 ---
 
 ## 👩‍💻 Team
-Final Year Project, built by **Laiba Hameed** and team.
+Final Year Project, built by **Muhammad Arslan Jaffer, Laiba Hameed & Aleena Mehmood**.
 
 ## 📄 License
 This project is for academic use. Contact the authors before reusing it.
