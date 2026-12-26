@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 
 class AuthUser {
   const AuthUser(this.uid, this.email, {this.verified = true});
@@ -85,15 +87,26 @@ class FirebaseAuthGateway extends AuthGateway {
         return _map(c.user)!;
       });
 
+  /// Created on first phone sign-in; the web build uses Firebase's popup.
+  GoogleSignIn? _google;
+
   @override
   Future<AuthUser?> signInWithGoogle() async {
     try {
-      final p = GoogleAuthProvider();
-      final c = kIsWeb ? await _auth.signInWithPopup(p) : await _auth.signInWithProvider(p);
-      return _map(c.user);
+      if (kIsWeb) return _map((await _auth.signInWithPopup(GoogleAuthProvider())).user);
+      // On phones, use the system account picker. A browser hand-off can lose
+      // its state and strand the user on a firebaseapp.com error page.
+      final account = await (_google ??= GoogleSignIn()).signIn();
+      if (account == null) return null; // picker closed
+      final tokens = await account.authentication;
+      final credential = GoogleAuthProvider.credential(idToken: tokens.idToken, accessToken: tokens.accessToken);
+      return _map((await _auth.signInWithCredential(credential)).user);
     } on FirebaseAuthException catch (e) {
       if (e.code.contains('cancel') || e.code == 'popup-closed-by-user') return null;
       throw AppError(authMessage(e.code));
+    } on PlatformException catch (e) {
+      debugPrint('Google sign-in failed: ${e.code} ${e.message}');
+      throw const AppError('Google sign-in did not work. Please sign in with email instead.');
     }
   }
 
@@ -113,7 +126,11 @@ class FirebaseAuthGateway extends AuthGateway {
         await u.reauthenticateWithCredential(EmailAuthProvider.credential(email: u.email!, password: password));
       });
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    // Forget the Google account too, so the next person can pick theirs.
+    await _google?.signOut();
+    await _auth.signOut();
+  }
 }
 
 /// In-memory accounts for tests.
