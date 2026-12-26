@@ -59,9 +59,7 @@ class WhQuestionsStoryGame extends StatefulWidget {
 }
 
 class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
-  late String _activeChildId;
   late bool _isUrdu;
-  final DateTime _startTime = DateTime.now();
 
   // Phase 0: 3-card sequence ordering (First -> Next -> Last)
   // Phase 1..4: Wh-Questions about short stories & pictures
@@ -189,7 +187,6 @@ class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
     _speakStagePrompt();
   }
@@ -276,13 +273,6 @@ class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
 
   Future<void> _completeGame() async {
     setState(() => _isCompleted = true);
-    await logCurriculumGameActivity(
-      childId: _activeChildId,
-      moduleName: 'Story & Wh-Quest',
-      interactionType: 'touch_game',
-      skillCategory: 'receptive_language',
-      startTime: _startTime,
-    );
   }
 
   @override

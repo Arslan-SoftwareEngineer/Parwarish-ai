@@ -64,9 +64,7 @@ class AbstractReasoningGame extends StatefulWidget {
 }
 
 class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
-  late String _activeChildId;
   late bool _isUrdu;
-  final DateTime _startTime = DateTime.now();
 
   int _roundIndex = 0;
   String? _gentleHint;
@@ -173,7 +171,6 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
     _speakPuzzle();
   }
@@ -218,13 +215,6 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
 
   Future<void> _completeGame() async {
     setState(() => _isCompleted = true);
-    await logCurriculumGameActivity(
-      childId: _activeChildId,
-      moduleName: 'Why, If & Detective',
-      interactionType: 'touch_game',
-      skillCategory: 'abstract_language',
-      startTime: _startTime,
-    );
   }
 
   @override

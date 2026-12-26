@@ -241,7 +241,10 @@ class Repository {
   Future<void> registerVisit(String childId) async {
     final c = await store.get('children/$childId');
     if (c == null) return;
-    await store.set('children/$childId', {'streak': nextStreak((c['streak'] ?? 0) as int, c['lastDay'] as String?, now()), 'lastDay': today}, merge: true);
+    final last = (c['lastDay'] ?? '') as String;
+    // One change per day at most, however often the app is opened.
+    if (last.compareTo(today) >= 0) return;
+    await store.set('children/$childId', {'streak': nextStreak((c['streak'] ?? 0) as int, last, now()), 'lastDay': today}, merge: true);
   }
 
   // -------------------------------------------------------------------- tasks

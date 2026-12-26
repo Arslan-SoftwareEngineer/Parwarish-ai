@@ -44,8 +44,7 @@ class MauriceGoal {
 class MauriceGoals {
   MauriceGoals._();
 
-  static const String sampleVideoUrl =
-      'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4';
+  static const String sampleVideoUrl = '';
 
   static const List<String> levels = ['beginning', 'intermediate', 'advanced'];
 

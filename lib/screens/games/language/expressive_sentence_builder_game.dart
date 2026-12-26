@@ -49,9 +49,7 @@ class ExpressiveSentenceBuilderGame extends StatefulWidget {
 }
 
 class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilderGame> {
-  late String _activeChildId;
   late bool _isUrdu;
-  final DateTime _startTime = DateTime.now();
 
   int _roundIndex = 0;
   final List<String> _chosenWords = [];
@@ -139,7 +137,6 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
     _speakQuestion();
   }
@@ -200,13 +197,6 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
 
   Future<void> _completeGame() async {
     setState(() => _isCompleted = true);
-    await logCurriculumGameActivity(
-      childId: _activeChildId,
-      moduleName: 'Sentence & Request Studio',
-      interactionType: 'voice',
-      skillCategory: 'expressive_language',
-      startTime: _startTime,
-    );
   }
 
   @override

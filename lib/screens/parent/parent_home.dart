@@ -117,7 +117,7 @@ class _ChildCard extends StatelessWidget {
               return ListTile(
                 leading: CircleAvatar(child: Text((child['name'] as String).characters.first.toUpperCase())),
                 title: Text(child['name'], style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('${child['centreName']}\n${tr('Today', 'آج')}: ${p.done}/${p.total}  ·  🔥 ${child['streak'] ?? 0}'),
+                subtitle: Text('${child['centreName']}\n${tr('Today', 'آج')}: ${p.done}/${p.total}  ·  🔥 ${currentStreak(child, AppScope.of(context).now())}'),
                 isThreeLine: true,
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChildReportScreen(childId: child['id'], name: child['name']))),

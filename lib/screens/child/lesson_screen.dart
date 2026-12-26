@@ -89,6 +89,11 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   Future<void> _initVideo() async {
+    if (widget.videoUrl.isEmpty) {
+      _hasPromptRevealed = true;
+      _speakPrompt();
+      return;
+    }
     try {
       _videoController = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl));
       await _videoController!.initialize();
@@ -332,6 +337,7 @@ class _LessonScreenState extends State<LessonScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // 1. Video Player Container
+                if (widget.videoUrl.isNotEmpty)
                 Container(
                   height: 220,
                   decoration: BoxDecoration(

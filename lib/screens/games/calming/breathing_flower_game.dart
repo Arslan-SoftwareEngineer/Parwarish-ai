@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
@@ -25,9 +24,7 @@ class BreathingFlowerGame extends StatefulWidget {
 }
 
 class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTickerProviderStateMixin {
-  late String _activeChildId;
   late bool _isUrdu;
-  DateTime _startTime = DateTime.now();
 
   late AnimationController _breathController;
   BreathPhase _currentPhase = BreathPhase.inhale;
@@ -40,9 +37,7 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
-    _startTime = DateTime.now();
 
     _breathController = AnimationController(
       vsync: this,
@@ -50,17 +45,6 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
     );
 
     _startBreathingCycle();
-    _loadChildDetails();
-  }
-
-  Future<void> _loadChildDetails() async {
-    if (widget.childId == null) {
-      final prefs = await SharedPreferences.getInstance();
-      final id = prefs.getString('active_child_id') ?? prefs.getString('child_id');
-      if (id != null && mounted) {
-        setState(() => _activeChildId = id);
-      }
-    }
   }
 
   void _startBreathingCycle() {
@@ -139,13 +123,7 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
       _isCompleted = true;
     });
 
-    final duration = DateTime.now().difference(_startTime).inSeconds;
 
-    try {
-      
-    } catch (e) {
-      debugPrint('BreathingFlowerGame activity log error: $e');
-    }
 
     final cheer = _isUrdu
         ? 'بہت خوب! آپ نے بہت پرسکون اور گہری سانسیں لیں!'

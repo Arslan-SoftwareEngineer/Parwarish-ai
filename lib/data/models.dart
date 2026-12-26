@@ -52,11 +52,20 @@ List<String> defaultGamesFor(String level) => switch (level) {
 /// BR-07
 const badges = [(1, 'First Spark', 'پہلی چمک'), (5, 'Streak Hero', 'مسلسل ہیرو'), (10, 'Routine Master', 'معمول کا ماہر'), (20, 'Super Legend', 'سپر لیجنڈ')];
 
-/// BR-06
+/// BR-06, counted in calendar days on the phone's clock.
 int nextStreak(int current, String? lastDay, DateTime now) {
+  // The clock was moved back: neither reward nor punish.
+  if (lastDay != null && lastDay.compareTo(dayKey(now)) > 0) return current;
   if (lastDay == dayKey(now)) return current < 1 ? 1 : current;
   if (lastDay == dayKey(DateTime(now.year, now.month, now.day - 1))) return current + 1;
   return 1;
+}
+
+/// What to show today: a streak with a missed day is already over.
+int currentStreak(Map<String, dynamic> child, DateTime now) {
+  final last = (child['lastDay'] ?? '') as String;
+  final yesterday = dayKey(DateTime(now.year, now.month, now.day - 1));
+  return last.compareTo(yesterday) >= 0 ? ((child['streak'] ?? 0) as num).toInt() : 0;
 }
 
 class Progress {

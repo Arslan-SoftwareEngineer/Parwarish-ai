@@ -52,9 +52,7 @@ class AttendingNameEyeGame extends StatefulWidget {
 }
 
 class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
-  late String _activeChildId;
   late bool _isUrdu;
-  final DateTime _startTime = DateTime.now();
 
   // Stage 0 = Name Call & Eye Contact Focus (5 gentle taps/seconds)
   // Stage 1..3 = Multi-Step Instructions & Give Two Objects
@@ -99,7 +97,6 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
     _speakStagePrompt();
   }
@@ -215,13 +212,6 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
 
   Future<void> _completeGame() async {
     setState(() => _isCompleted = true);
-    await logCurriculumGameActivity(
-      childId: _activeChildId,
-      moduleName: 'Look & Listen Hero',
-      interactionType: 'touch_game',
-      skillCategory: 'imitation_attending',
-      startTime: _startTime,
-    );
   }
 
   @override

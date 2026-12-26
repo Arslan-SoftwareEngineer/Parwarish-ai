@@ -18,9 +18,7 @@ class GettingDressedFastenersGame extends StatefulWidget {
 }
 
 class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGame> {
-  late String _activeChildId;
   late bool _isUrdu;
-  final DateTime _startTime = DateTime.now();
 
   // Stage 0: Dressing sequence (Socks -> Pants -> Shirt -> Coat -> Shoes)
   // Stage 1: Buttons (tap 3 buttons to fasten shirt)
@@ -54,7 +52,6 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
     _speakPrompt();
   }
@@ -163,13 +160,6 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
 
   Future<void> _completeGame() async {
     setState(() => _isCompleted = true);
-    await logCurriculumGameActivity(
-      childId: _activeChildId,
-      moduleName: 'Dress Up & Fasteners Pro',
-      interactionType: 'touch_game',
-      skillCategory: 'self_help_sensory',
-      startTime: _startTime,
-    );
   }
 
   @override

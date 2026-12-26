@@ -31,9 +31,7 @@ class BlockPatternImitationGame extends StatefulWidget {
 }
 
 class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
-  late String _activeChildId;
   late bool _isUrdu;
-  final DateTime _startTime = DateTime.now();
 
   static const Color _blue = Color(0xFF2563EB);
   static const Color _amber = Color(0xFFF59E0B);
@@ -80,7 +78,6 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
     _speakPrompt();
   }
@@ -185,13 +182,6 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
 
   Future<void> _completeGame() async {
     setState(() => _isCompleted = true);
-    await logCurriculumGameActivity(
-      childId: _activeChildId,
-      moduleName: 'Copy the Block Builder',
-      interactionType: 'touch_game',
-      skillCategory: 'imitation_attending',
-      startTime: _startTime,
-    );
   }
 
   @override

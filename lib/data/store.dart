@@ -5,7 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 typedef Doc = Map<String, dynamic>;
 
 /// Small document-store contract so the same business logic runs on Firestore
-/// in production and in memory for tests and demo mode.
+/// in production and in memory for tests.
 abstract class DataStore {
   Future<Doc?> get(String path);
   Future<void> set(String path, Doc data, {bool merge = false});

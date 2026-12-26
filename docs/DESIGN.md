@@ -4,7 +4,7 @@
 
 `screens` → `data/repository.dart` → `data/store.dart` and `data/auth_gateway.dart`.
 
-Screens never write to the database. The repository validates input and checks permissions, and `firestore.rules` checks them again on the server. The store and auth have an in-memory version used by tests and demo mode.
+Screens never write to the database. The repository validates input and checks permissions, and `firestore.rules` checks them again on the server. The store and auth have an in-memory version used by tests only. The app ships with no sample data.
 
 ## Flows
 
@@ -36,6 +36,7 @@ Screens never write to the database. The repository validates input and checks p
 - A task cannot be assigned twice for the same day and time, or in the past.
 - Completed tasks cannot be removed.
 - Leaving an activity early records nothing.
+- The streak counts calendar days (phone's date) on which the child opened their profile, once per day. A missed day resets it.
 - No double booking of a staff member or a child.
 - No diagnostic labels in parent or child screens.
 

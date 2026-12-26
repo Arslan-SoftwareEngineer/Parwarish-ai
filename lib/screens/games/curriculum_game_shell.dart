@@ -1,23 +1,6 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/celebration_overlay.dart';
-
-/// Shared Firestore logger for curriculum games.
-Future<void> logCurriculumGameActivity({
-  required String childId,
-  required String moduleName,
-  required String interactionType,
-  required String skillCategory,
-  required DateTime startTime,
-}) async {
-  final duration = math.max(1, DateTime.now().difference(startTime).inSeconds);
-  try {
-    
-  } catch (e) {
-    debugPrint('$moduleName activity log error: $e');
-  }
-}
 
 /// Sensory-friendly scaffold shared by curriculum mini-games.
 class CurriculumGameScaffold extends StatelessWidget {

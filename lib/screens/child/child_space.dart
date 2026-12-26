@@ -44,7 +44,21 @@ class _ChildSpaceState extends State<ChildSpace> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) TtsService.instance.stop();
+    if (state != AppLifecycleState.resumed) {
+      TtsService.instance.stop();
+    } else if (_unlocked) {
+      _newDay();
+    }
+  }
+
+  /// The app may stay open past midnight, so count the day again on return.
+  Future<void> _newDay() async {
+    final repo = AppScope.of(context);
+    await attempt(() async {
+      await repo.registerVisit(_childId);
+      await repo.ensureDefaults(_childId);
+    });
+    if (mounted) setState(() {});
   }
 
   /// Brothers and sisters can swap. Each profile still needs its own buddy.
@@ -95,6 +109,8 @@ class _ChildSpaceState extends State<ChildSpace> with WidgetsBindingObserver {
     if (_opening) return;
     _opening = true;
     final repo = AppScope.of(context);
+    await attempt(() => repo.registerVisit(_childId));
+    if (!mounted) return;
     final urdu = LocalizationService.instance.isUrdu;
     ActivityResult.completed = false;
     ActivityResult.struggles = 0;
@@ -152,7 +168,7 @@ class _ChildSpaceState extends State<ChildSpace> with WidgetsBindingObserver {
             (context, all) {
               final todays = all.where((t) => t['date'] == repo.today).toList()..sort((a, b) => slots.indexOf(a['slot']).compareTo(slots.indexOf(b['slot'])));
               final p = Progress(todays);
-              final streak = (child['streak'] ?? 0) as int;
+              final streak = currentStreak(child, repo.now());
               return Scaffold(
                 appBar: bar,
                 body: _tab == 0 ? _today(todays, p) : _rewards(streak),

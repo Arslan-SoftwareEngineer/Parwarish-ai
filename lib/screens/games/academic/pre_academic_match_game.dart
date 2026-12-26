@@ -50,9 +50,7 @@ class PreAcademicMatchGame extends StatefulWidget {
 }
 
 class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
-  late String _activeChildId;
   late bool _isUrdu;
-  final DateTime _startTime = DateTime.now();
 
   int _roundIndex = 0;
   String? _gentleHint;
@@ -159,7 +157,6 @@ class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
     _speakQuestion();
   }
@@ -204,13 +201,6 @@ class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
 
   Future<void> _completeGame() async {
     setState(() => _isCompleted = true);
-    await logCurriculumGameActivity(
-      childId: _activeChildId,
-      moduleName: 'Letters, Numbers & Words Studio',
-      interactionType: 'touch_game',
-      skillCategory: 'pre_academic',
-      startTime: _startTime,
-    );
   }
 
   @override

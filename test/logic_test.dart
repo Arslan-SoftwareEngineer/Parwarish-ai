@@ -15,6 +15,15 @@ void main() {
     expect(nextStreak(0, null, now), 1);
   });
 
+  test('streak follows calendar days, not app launches', () {
+    final child = {'streak': 4, 'lastDay': '2026-02-28'};
+    expect(currentStreak(child, now), 4, reason: 'played yesterday');
+    expect(currentStreak(child, DateTime(2026, 3, 2)), 0, reason: 'a day was missed');
+    expect(currentStreak({'streak': 0, 'lastDay': ''}, now), 0);
+    expect(nextStreak(4, '2026-03-05', now), 4, reason: 'clock moved back');
+    expect(nextStreak(2, '2025-12-31', DateTime(2026, 1, 1, 0, 1)), 3);
+  });
+
   test('validators cover bad input', () {
     for (final bad in ['', 'a', 'a@b', 'a b@c.com', '@x.com']) {
       expect(Validators.email(bad), isNotNull, reason: bad);

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
@@ -23,9 +22,7 @@ class WashHandsGame extends StatefulWidget {
 }
 
 class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateMixin {
-  late String _activeChildId;
   late bool _isUrdu;
-  DateTime _startTime = DateTime.now();
 
   // Stage 0: Soap (tap dispenser 2x)
   // Stage 1: Rub & Scrub (pan over hands to scrub away dirt)
@@ -64,9 +61,7 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
-    _startTime = DateTime.now();
 
     _waterFlowController = AnimationController(
       vsync: this,
@@ -82,19 +77,7 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
       vsync: this,
       duration: const Duration(milliseconds: 600),
     );
-
-    _loadChildDetails();
     _speakCurrentInstruction();
-  }
-
-  Future<void> _loadChildDetails() async {
-    if (widget.childId == null) {
-      final prefs = await SharedPreferences.getInstance();
-      final id = prefs.getString('active_child_id') ?? prefs.getString('child_id');
-      if (id != null && mounted) {
-        setState(() => _activeChildId = id);
-      }
-    }
   }
 
   @override
@@ -256,14 +239,7 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
     });
 
     HapticFeedback.heavyImpact();
-    final duration = DateTime.now().difference(_startTime).inSeconds;
 
-    // Log activity to Firestore
-    try {
-      
-    } catch (e) {
-      debugPrint('WashHandsGame activity log error: $e');
-    }
 
     // TTS Celebration praise
     final praise = _isUrdu ? 'ہاتھ بالکل صاف ہو گئے!' : 'Hands are fresh and clean!';

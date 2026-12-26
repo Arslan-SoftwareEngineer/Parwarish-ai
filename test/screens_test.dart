@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parwarish_ai/app.dart';
-import 'package:parwarish_ai/data/demo.dart';
 import 'package:parwarish_ai/data/repository.dart';
 import 'package:parwarish_ai/services/localization_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'fixtures.dart';
 
-/// System tests: the whole app against sample data.
+/// System tests: the whole app against test accounts.
 void main() {
   Future<Repository> boot(WidgetTester t, {Size size = const Size(360, 640), String? user, bool onboarded = true, double textScale = 1}) async {
     SharedPreferences.setMockInitialValues({'onboarded': onboarded});

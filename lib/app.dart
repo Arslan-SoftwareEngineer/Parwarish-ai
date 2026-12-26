@@ -15,11 +15,11 @@ import 'theme/app_theme.dart';
 import 'ui/kit.dart';
 
 class ParwarishApp extends StatelessWidget {
-  const ParwarishApp({super.key, required this.repo, this.portalOnly = false, this.demo = false});
+  const ParwarishApp({super.key, required this.repo, this.portalOnly = false});
   final Repository repo;
 
   /// The web build serves therapists, staff and admins.
-  final bool portalOnly, demo;
+  final bool portalOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -48,14 +48,7 @@ class ParwarishApp extends StatelessWidget {
                 data: media.copyWith(textScaler: media.textScaler.clamp(minScaleFactor: theme.currentFontScale, maxScaleFactor: 1.6)),
                 child: Directionality(
                   textDirection: LocalizationService.instance.isUrdu ? TextDirection.rtl : TextDirection.ltr,
-                  child: Column(children: [
-                    if (demo)
-                      Material(
-                        color: const Color(0xFF8A5316),
-                        child: SafeArea(bottom: false, child: const Padding(padding: EdgeInsets.all(4), child: Center(child: Text('DEMO MODE · sample data, nothing is saved', style: TextStyle(color: Colors.white, fontSize: 12))))),
-                      ),
-                    Expanded(child: demo ? MediaQuery.removePadding(context: context, removeTop: true, child: child!) : child!),
-                  ]),
+                  child: child!,
                 ),
               ),
             );

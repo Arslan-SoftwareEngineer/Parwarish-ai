@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
@@ -49,9 +48,7 @@ class BuildVehicleGame extends StatefulWidget {
 }
 
 class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProviderStateMixin {
-  late String _activeChildId;
   late bool _isUrdu;
-  DateTime _startTime = DateTime.now();
 
   final List<VehiclePiece> _pieces = const [
     VehiclePiece(
@@ -100,9 +97,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
-    _startTime = DateTime.now();
 
     _driveController = AnimationController(
       vsync: this,
@@ -113,19 +108,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
       vsync: this,
       duration: const Duration(milliseconds: 700),
     )..repeat(reverse: true);
-
-    _loadChildDetails();
     _speakInstruction();
-  }
-
-  Future<void> _loadChildDetails() async {
-    if (widget.childId == null) {
-      final prefs = await SharedPreferences.getInstance();
-      final id = prefs.getString('active_child_id') ?? prefs.getString('child_id');
-      if (id != null && mounted) {
-        setState(() => _activeChildId = id);
-      }
-    }
   }
 
   @override
@@ -188,13 +171,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
       _isCompleted = true;
     });
 
-    final duration = DateTime.now().difference(_startTime).inSeconds;
 
-    try {
-      
-    } catch (e) {
-      debugPrint('BuildVehicleGame activity log error: $e');
-    }
   }
 
   @override

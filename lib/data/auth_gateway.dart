@@ -101,7 +101,7 @@ class FirebaseAuthGateway extends AuthGateway {
   Future<void> signOut() => _auth.signOut();
 }
 
-/// In-memory accounts for tests and demo mode.
+/// In-memory accounts for tests.
 class MemoryAuthGateway extends AuthGateway {
   final Map<String, (String, String)> _accounts = {};
   final _changes = StreamController<AuthUser?>.broadcast();

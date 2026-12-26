@@ -1,12 +1,11 @@
-import 'auth_gateway.dart';
-import 'models.dart';
-import 'repository.dart';
-import 'store.dart';
+import 'package:parwarish_ai/data/auth_gateway.dart';
+import 'package:parwarish_ai/data/models.dart';
+import 'package:parwarish_ai/data/repository.dart';
+import 'package:parwarish_ai/data/store.dart';
 
 const demoPassword = 'Demo1234';
 
-/// Sample centre, staff and families held in memory. Sign in with
-/// therapist@demo.pk, staff@demo.pk, parent@demo.pk or admin@demo.pk.
+/// Test-only accounts held in memory. Never part of the app.
 Future<Repository> demoRepository() async {
   final store = MemoryStore();
   final auth = MemoryAuthGateway();

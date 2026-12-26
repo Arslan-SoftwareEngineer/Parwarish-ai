@@ -15,11 +15,8 @@ A Flutter app that helps parents and therapists teach children everyday life ski
 ```bash
 flutter pub get
 flutter run                              # against Firebase
-flutter run --dart-define=DEMO=true      # sample data, nothing is saved
 flutter run -d chrome -t lib/main_web.dart   # therapist web portal
 ```
-
-Demo accounts (password `Demo1234`): `therapist@demo.pk`, `staff@demo.pk`, `parent@demo.pk`, `admin@demo.pk`.
 
 ## Set up Firebase (once)
 

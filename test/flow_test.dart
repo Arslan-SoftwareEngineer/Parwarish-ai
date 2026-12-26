@@ -94,6 +94,28 @@ void main() {
     expect((await repo.tasks(child).first).length, 3);
   });
 
+  test('a new child starts empty and one day counts once', () async {
+    final child = await enrol();
+    await as('p@x.pk');
+    Future<Map<String, dynamic>> read() async => (await store.get('children/$child'))!;
+    expect((await read())['streak'], 0);
+    expect(await repo.tasks(child).first, isEmpty);
+    for (var i = 0; i < 5; i++) {
+      await repo.registerVisit(child);
+    }
+    expect((await read())['streak'], 1);
+    now = DateTime(2026, 5, 5, 0, 5);
+    await repo.registerVisit(child);
+    await repo.registerVisit(child);
+    expect((await read())['streak'], 2);
+    now = DateTime(2026, 5, 1);
+    await repo.registerVisit(child);
+    expect(((await read())['streak'], (await read())['lastDay']), (2, '2026-05-05'));
+    now = DateTime(2026, 5, 9);
+    await repo.registerVisit(child);
+    expect((await read())['streak'], 1);
+  });
+
   test('parents cannot use therapist actions (BR-01)', () async {
     final child = await enrol();
     await as('q@x.pk');

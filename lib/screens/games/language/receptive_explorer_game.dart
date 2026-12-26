@@ -56,9 +56,7 @@ class ReceptiveExplorerGame extends StatefulWidget {
 }
 
 class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
-  late String _activeChildId;
   late bool _isUrdu;
-  final DateTime _startTime = DateTime.now();
 
   int _roundIndex = 0;
   String? _gentleHint;
@@ -161,7 +159,6 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
     _speakCurrentPrompt();
   }
@@ -212,13 +209,6 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
 
   Future<void> _completeGame() async {
     setState(() => _isCompleted = true);
-    await logCurriculumGameActivity(
-      childId: _activeChildId,
-      moduleName: 'Room & Helper Finder',
-      interactionType: 'touch_game',
-      skillCategory: 'receptive_language',
-      startTime: _startTime,
-    );
   }
 
   @override

@@ -42,9 +42,7 @@ class SocialTurnTakingGame extends StatefulWidget {
 }
 
 class _SocialTurnTakingGameState extends State<SocialTurnTakingGame> {
-  late String _activeChildId;
   late bool _isUrdu;
-  final DateTime _startTime = DateTime.now();
 
   int _childSpace = 0;
   int _buddySpace = 0;
@@ -99,7 +97,6 @@ class _SocialTurnTakingGameState extends State<SocialTurnTakingGame> {
   @override
   void initState() {
     super.initState();
-    _activeChildId = widget.childId ?? 'child_demo_01';
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
     _speakStagePrompt();
   }
@@ -206,13 +203,6 @@ class _SocialTurnTakingGameState extends State<SocialTurnTakingGame> {
 
   Future<void> _completeGame() async {
     setState(() => _isCompleted = true);
-    await logCurriculumGameActivity(
-      childId: _activeChildId,
-      moduleName: 'Play Together Board',
-      interactionType: 'touch_game',
-      skillCategory: 'social_readiness',
-      startTime: _startTime,
-    );
   }
 
   @override

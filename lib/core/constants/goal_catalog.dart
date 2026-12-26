@@ -61,10 +61,8 @@ class GoalDefinition {
 class GoalCatalog {
   GoalCatalog._();
 
-  static const String _butterfly =
-      'https://flutter.github.io/assets-for-api-docs/assets/videos/butterfly.mp4';
-  static const String _bee =
-      'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4';
+  static const String _butterfly = '';
+  static const String _bee = '';
 
   /// Explicit game per original taxonomy goal (null = no matching game).
   static const Map<String, String?> legacyGameMap = {
@@ -163,7 +161,8 @@ class GoalCatalog {
     'g_19_02': 'calm_down',
   };
 
-  /// Sample clip used by each lesson template (kept from the original app).
+  /// Lesson videos. Empty until real ones are recorded; the lesson then starts
+  /// with the spoken instruction.
   static const Map<String, String> questVideoMap = {
     'wash_hands': _butterfly,
     'calm_down': _bee,
