@@ -10,52 +10,52 @@ class AppTheme {
   // ===========================================================
 
   // Child side
-  static const Color childPrimary = Color(0xFF4FB6AC);
-  static const Color childPrimaryLight = Color(0xFF7FCFC6);
-  static const Color childPrimaryDark = Color(0xFF2F8F86);
-  static const Color childTint = Color(0xFFDDF1EE);
-  static const Color childBackground = Color(0xFFEEF8F6);
+  static const Color childPrimary = Color(0xFF6C7FD8);
+  static const Color childPrimaryLight = Color(0xFF9AA8E8);
+  static const Color childPrimaryDark = Color(0xFF4A5BB0);
+  static const Color childTint = Color(0xFFE6E9FA);
+  static const Color childBackground = Color(0xFFFAF7F2);
 
   // Parent side
-  static const Color parentPrimary = Color(0xFF2F7A78);
-  static const Color parentPrimaryDark = Color(0xFF225E5C);
-  static const Color parentTint = Color(0xFFDCEAEA);
-  static const Color parentBackground = Color(0xFFF2F6F6);
+  static const Color parentPrimary = Color(0xFF3F4C8C);
+  static const Color parentPrimaryDark = Color(0xFF2E3868);
+  static const Color parentTint = Color(0xFFE3E5F3);
+  static const Color parentBackground = Color(0xFFF7F5F1);
 
   // Warm reward accent (rewards, streaks, badges, progress, pet mood)
-  static const Color rewardAccent = Color(0xFFFFB38A);
-  static const Color rewardAccentDeep = Color(0xFFE8956A);
-  static const Color rewardAccentLight = Color(0xFFFFE3D1);
-  static const Color rewardAccentSoft = Color(0xFFFFF4EC);
+  static const Color rewardAccent = Color(0xFFF4A261);
+  static const Color rewardAccentDeep = Color(0xFFDD8441);
+  static const Color rewardAccentLight = Color(0xFFFCE3C9);
+  static const Color rewardAccentSoft = Color(0xFFFEF4E9);
   static const Color onRewardAccent = Color(0xFF3A2010);
 
   // Success (soft teal-green) and gentle alert (no strong red)
-  static const Color success = Color(0xFF5BBF9A);
-  static const Color successDark = Color(0xFF2E7D62);
-  static const Color successLight = Color(0xFFE6F6EF);
-  static const Color successBorder = Color(0xFFBFE6D5);
-  static const Color gentleAlert = Color(0xFFD9776B);
+  static const Color success = Color(0xFF5E9E7E);
+  static const Color successDark = Color(0xFF3C6E55);
+  static const Color successLight = Color(0xFFE8F3EC);
+  static const Color successBorder = Color(0xFFC5E0D0);
+  static const Color gentleAlert = Color(0xFFC9655C);
   static const Color gentleAlertLight = Color(0xFFFBEDEA);
 
   // Neutral borders
-  static const Color borderSoft = Color(0xFFD9E7E5);
-  static const Color mutedSurface = Color(0xFFEAF2F1);
+  static const Color borderSoft = Color(0xFFE2DFEA);
+  static const Color mutedSurface = Color(0xFFEFEDF5);
 
   // Light Palette
   static const Color scaffoldBackground = childBackground;
   static const Color cardSurface = Colors.white;
-  static const Color textPrimary = Color(0xFF1D2A2E);
-  static const Color textSecondary = Color(0xFF5B6B70);
-  static const Color textLight = Color(0xFF8E9DA1);
+  static const Color textPrimary = Color(0xFF232845);
+  static const Color textSecondary = Color(0xFF5D6280);
+  static const Color textLight = Color(0xFF8E93AD);
 
   // Dark Palette (same hues adapted for dark surfaces)
-  static const Color darkScaffoldBackground = Color(0xFF0F1D1F);
-  static const Color darkCardSurface = Color(0xFF17292C);
-  static const Color darkTextPrimary = Color(0xFFEEF8F6);
-  static const Color darkTextSecondary = Color(0xFF9DB4B3);
-  static const Color darkBorder = Color(0xFF27413F);
-  static const Color darkChildPrimary = Color(0xFF5CC2B8);
-  static const Color darkParentPrimary = Color(0xFF4A9C99);
+  static const Color darkScaffoldBackground = Color(0xFF13152A);
+  static const Color darkCardSurface = Color(0xFF1E2140);
+  static const Color darkTextPrimary = Color(0xFFFAF7F2);
+  static const Color darkTextSecondary = Color(0xFFAEB2D6);
+  static const Color darkBorder = Color(0xFF33375E);
+  static const Color darkChildPrimary = Color(0xFF8C9CF0);
+  static const Color darkParentPrimary = Color(0xFF7482CC);
 
   // Legacy accent names, now mapped into the Calm Lagoon family so
   // existing references keep compiling without any rainbow colours.
@@ -64,10 +64,10 @@ class AppTheme {
   static const Color electricBlue = childPrimary;
   static const Color electricCyan = childPrimaryLight;
   static const Color mintGreen = success;
-  static const Color neonGreen = Color(0xFF8FD5BE);
+  static const Color neonGreen = Color(0xFF9CCBB2);
   static const Color purpleStart = parentPrimary;
   static const Color purpleEnd = childPrimary;
-  static const Color yellowAccent = Color(0xFFFFCBA8);
+  static const Color yellowAccent = Color(0xFFF9C98F);
   static const Color amberGold = rewardAccentDeep;
 
   // Gradient Presets (all in the teal family; reward is peach)
@@ -84,7 +84,7 @@ class AppTheme {
   );
 
   static const LinearGradient rewardGradient = LinearGradient(
-    colors: [rewardAccent, Color(0xFFFFCBA8)],
+    colors: [rewardAccent, Color(0xFFF9C98F)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -98,7 +98,7 @@ class AppTheme {
   static const LinearGradient blueCyanGradient = childGradient;
 
   static const LinearGradient greenMintGradient = LinearGradient(
-    colors: [Color(0xFF52B59A), Color(0xFF8FD5BE)],
+    colors: [Color(0xFF52B59A), Color(0xFF9CCBB2)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -115,19 +115,19 @@ class AppTheme {
 
   // Support-level gradients (therapist portal), softened into the same family
   static const LinearGradient severeGradient = LinearGradient(
-    colors: [Color(0xFFE8956A), Color(0xFFFFC7A6)],
+    colors: [Color(0xFFDD8441), Color(0xFFFFC7A6)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient moderateGradient = LinearGradient(
-    colors: [Color(0xFF2F7A78), Color(0xFF6FB8C9)],
+    colors: [Color(0xFF3F4C8C), Color(0xFF6FB8C9)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient mildGradient = LinearGradient(
-    colors: [Color(0xFF4FB6AC), Color(0xFF8FD5BE)],
+    colors: [Color(0xFF6C7FD8), Color(0xFF9CCBB2)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -224,13 +224,13 @@ class AppTheme {
 
   static List<BoxShadow> softCardShadow = [
     BoxShadow(
-      color: const Color(0xFF1D2A2E).withValues(alpha: 0.07),
+      color: const Color(0xFF232845).withValues(alpha: 0.07),
       blurRadius: 16,
       spreadRadius: 0,
       offset: const Offset(0, 6),
     ),
     BoxShadow(
-      color: const Color(0xFF1D2A2E).withValues(alpha: 0.03),
+      color: const Color(0xFF232845).withValues(alpha: 0.03),
       blurRadius: 4,
       spreadRadius: 0,
       offset: const Offset(0, 1),

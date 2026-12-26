@@ -1,16 +1,17 @@
 name: parwarish_ai
-description: "Parwarish.ai - An adaptive learning and gamified daily routine app for autistic children and their parents."
+description: "Parwarish.ai - An adaptive learning and gamified daily routine app for children, their parents and therapists."
 publish_to: 'none'
 
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: '>=3.8.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+  crypto: ^3.0.6
   firebase_core: ^4.14.0
   firebase_auth: ^6.6.1
   cloud_firestore: ^6.9.0
@@ -21,8 +22,6 @@ dependencies:
   lottie: ^3.5.1
   camera: ^0.12.0+2
   flutter_animate: ^4.5.2
-  google_sign_in: ^6.2.1
-  sign_in_with_apple: ^8.2.0
 
 dev_dependencies:
   flutter_test:

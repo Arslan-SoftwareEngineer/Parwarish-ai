@@ -25,6 +25,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay> {
   @override
   void initState() {
     super.initState();
+    ActivityResult.completed = true;
     _triggerCelebrationAudio();
   }
 
@@ -173,4 +174,10 @@ class _CelebrationOverlayState extends State<CelebrationOverlay> {
       ),
     );
   }
+}
+
+/// Set whenever a lesson or game reaches its celebration screen.
+class ActivityResult {
+  static bool completed = false;
+  static int struggles = 0;
 }

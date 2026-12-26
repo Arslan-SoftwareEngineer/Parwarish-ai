@@ -5,11 +5,8 @@ import 'package:video_player/video_player.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:camera/camera.dart';
 import 'package:speech_to_text/speech_to_text.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../theme/app_theme.dart';
-import '../../services/goal_session_context.dart';
+import '../../widgets/celebration_overlay.dart';
 
 class LessonScreen extends StatefulWidget {
   final String lessonTitle;
@@ -190,21 +187,10 @@ class _LessonScreenState extends State<LessonScreen> {
     }
   }
 
-  // Telemetry: Tap outside interaction controls registers as frustration/struggle
-  void _onBackgroundTap() async {
+  // BR-08: a tap outside the controls counts as one struggle.
+  void _onBackgroundTap() {
     _struggleCount++;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final childId = prefs.getString('child_id') ?? 'child_demo_01';
-
-      if (Firebase.apps.isNotEmpty) {
-        await FirebaseFirestore.instance.collection('children').doc(childId).update({
-          'struggle_flags': FieldValue.increment(1),
-        });
-      }
-    } catch (e) {
-      debugPrint('Frustration telemetry error: $e');
-    }
+    ActivityResult.struggles = _struggleCount;
   }
 
   // Completion sequence
@@ -216,31 +202,8 @@ class _LessonScreenState extends State<LessonScreen> {
       _flutterTts.speak(widget.isUrdu ? "شاباش!" : "Great Job!");
     } catch (_) {}
 
-    // 2. Add log document to children/{childId}/activity_logs
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final childId = prefs.getString('child_id') ?? 'child_demo_01';
-      final logData = {
-        ...GoalSessionContext.logFields(),
-        'module_name': widget.lessonTitle,
-        'interaction_type': widget.interactionType,
-        'completed_at': FieldValue.serverTimestamp(),
-        'duration_seconds': _sessionStopwatch.elapsed.inSeconds > 0
-            ? _sessionStopwatch.elapsed.inSeconds
-            : 30,
-        'struggle_count': _struggleCount,
-      };
-
-      if (Firebase.apps.isNotEmpty) {
-        await FirebaseFirestore.instance
-            .collection('children')
-            .doc(childId)
-            .collection('activity_logs')
-            .add(logData);
-      }
-    } catch (e) {
-      debugPrint('Activity log sync error: $e');
-    }
+    ActivityResult.completed = true;
+    ActivityResult.struggles = _struggleCount;
 
     // 3. Show celebratory dialog with star animation and pop true
     if (mounted) {

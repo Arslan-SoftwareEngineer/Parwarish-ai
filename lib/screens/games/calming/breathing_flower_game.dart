@@ -2,14 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
-import '../../../services/goal_session_context.dart';
 
 enum BreathPhase { inhale, hold, exhale }
 
@@ -145,19 +142,7 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
     final duration = DateTime.now().difference(_startTime).inSeconds;
 
     try {
-      if (Firebase.apps.isNotEmpty) {
-        await FirebaseFirestore.instance
-            .collection('children')
-            .doc(_activeChildId)
-            .collection('activity_logs')
-            .add({
-          ...GoalSessionContext.logFields(),
-          'module_name': 'Breathing Flower',
-          'interaction_type': 'calming_game',
-          'completed_at': FieldValue.serverTimestamp(),
-          'duration_seconds': math.max(1, duration),
-        });
-      }
+      
     } catch (e) {
       debugPrint('BreathingFlowerGame activity log error: $e');
     }

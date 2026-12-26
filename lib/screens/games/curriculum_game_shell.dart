@@ -1,10 +1,7 @@
 import 'dart:math' as math;
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/celebration_overlay.dart';
-import '../../services/goal_session_context.dart';
 
 /// Shared Firestore logger for curriculum games.
 Future<void> logCurriculumGameActivity({
@@ -16,20 +13,7 @@ Future<void> logCurriculumGameActivity({
 }) async {
   final duration = math.max(1, DateTime.now().difference(startTime).inSeconds);
   try {
-    if (Firebase.apps.isNotEmpty) {
-      await FirebaseFirestore.instance
-          .collection('children')
-          .doc(childId)
-          .collection('activity_logs')
-          .add({
-        ...GoalSessionContext.logFields(),
-        'module_name': moduleName,
-        'interaction_type': interactionType,
-        'skill_category': skillCategory,
-        'completed_at': FieldValue.serverTimestamp(),
-        'duration_seconds': duration,
-      });
-    }
+    
   } catch (e) {
     debugPrint('$moduleName activity log error: $e');
   }

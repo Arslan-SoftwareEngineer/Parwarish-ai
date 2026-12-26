@@ -1,0 +1,183 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:parwarish_ai/data/auth_gateway.dart';
+import 'package:parwarish_ai/data/models.dart';
+import 'package:parwarish_ai/data/repository.dart';
+import 'package:parwarish_ai/data/store.dart';
+
+Matcher denied([String? part]) => throwsA(isA<AppError>().having((e) => e.message, 'message', part == null ? isNotEmpty : contains(part)));
+
+void main() {
+  late MemoryStore store;
+  late MemoryAuthGateway auth;
+  late Repository repo;
+  late String therapist, parent, other, staff;
+  var now = DateTime(2026, 5, 4, 9);
+
+  Future<String> account(String email, String role) async {
+    await auth.signUp(email, 'Pass1234');
+    await repo.createProfile(role: role, name: 'Test Person', phone: '03001234567');
+    return repo.uid;
+  }
+
+  Future<void> as(String email) async => auth.signIn(email, 'Pass1234');
+
+  setUp(() async {
+    now = DateTime(2026, 5, 4, 9);
+    store = MemoryStore();
+    auth = MemoryAuthGateway();
+    repo = Repository(store, auth, clock: () => now);
+    auth.add('admin@x.pk', 'Pass1234', 'admin');
+    await store.set('users/admin', {'role': 'admin', 'status': 'active'});
+    therapist = await account('t@x.pk', 'therapist');
+    await repo.submitVerification(centreName: 'Centre', city: 'Pindi', council: 'AHPC', regNo: 'AB-1234');
+    await as('admin@x.pk');
+    await repo.decideVerification(therapist, approve: true);
+    await as('t@x.pk');
+    await repo.inviteStaff(name: 'Helper One', email: 's@x.pk', phone: '03111234567', title: 'OT');
+    staff = await account('s@x.pk', 'parent');
+    expect(await repo.acceptStaffInvite(), isTrue);
+    parent = await account('p@x.pk', 'parent');
+    other = await account('q@x.pk', 'parent');
+  });
+
+  Future<String> enrol({List<String> staffIds = const []}) async {
+    await as('p@x.pk');
+    await repo.sendRequest(centreId: therapist, childName: 'Ali', dob: DateTime(2020, 1, 1));
+    final id = (await store.list('requests')).last['id'];
+    await as('t@x.pk');
+    return repo.approveRequest(id, level: 'Moderate', staffIds: staffIds);
+  }
+
+  final game = Activity.games().firstWhere((a) => a.ref == 'wash_hands');
+
+  test('request, approve, assign, practise, review', () async {
+    final child = await enrol();
+    expect((await store.get('children/$child'))!['parentUid'], parent);
+    expect(await repo.assign(child, [game], start: now, slot: 'morning'), (1, 0));
+    await as('p@x.pk');
+    final task = (await repo.tasks(child).first).single;
+    await repo.completeTask(child, task['id'], seconds: 40, struggles: 2);
+    final p = Progress(await repo.tasks(child).first);
+    expect((p.done, p.total, p.seconds, p.struggles), (1, 1, 40, 2));
+    await as('t@x.pk');
+    await repo.saveReview(child, summary: 'Good day', publish: false);
+    expect(await repo.reviews(child, publishedOnly: true).first, isEmpty);
+    await repo.saveReview(child, summary: 'Great day', publish: true);
+    expect((await repo.reviews(child, publishedOnly: true).first).single['summary'], 'Great day');
+    await as('p@x.pk');
+    expect((await repo.notes().first).length, 3);
+  });
+
+  test('assigning twice never duplicates, past dates refused', () async {
+    final child = await enrol();
+    expect(await repo.assign(child, [game], start: now, slot: 'morning', days: 7), (7, 0));
+    expect(await repo.assign(child, [game], start: now, slot: 'morning', days: 7), (0, 7));
+    await expectLater(repo.assign(child, [game], start: DateTime(2026, 5, 3), slot: 'morning'), denied('past'));
+    await expectLater(repo.assign(child, [], start: now, slot: 'morning'), denied());
+    await expectLater(repo.assign(child, [game], start: now, slot: 'night'), denied());
+    await expectLater(repo.assign(child, [game], start: now, slot: 'morning', days: 31), denied());
+  });
+
+  test('completed tasks cannot be removed; unknown task refused', () async {
+    final child = await enrol();
+    await repo.assign(child, [game], start: now, slot: 'evening');
+    final id = (await repo.tasks(child).first).single['id'];
+    await repo.completeTask(child, id, seconds: 5);
+    await expectLater(repo.removeTask(child, id), denied('record'));
+    await expectLater(repo.completeTask(child, 'nope', seconds: 1), denied());
+  });
+
+  test('BR-04 default set only when nothing is assigned', () async {
+    final child = await enrol();
+    await repo.ensureDefaults(child);
+    await repo.ensureDefaults(child);
+    expect((await repo.tasks(child).first).length, 3);
+  });
+
+  test('parents cannot use therapist actions (BR-01)', () async {
+    final child = await enrol();
+    await as('q@x.pk');
+    await expectLater(repo.assign(child, [game], start: now, slot: 'morning'), denied());
+    await expectLater(repo.saveReview(child, summary: 'x', publish: true), denied());
+    await expectLater(repo.removeChild(child), denied());
+    await expectLater(repo.decideVerification(therapist, approve: true), denied());
+    await expectLater(repo.setUserStatus(parent, false), denied());
+    expect(await repo.myChildren().first, isEmpty, reason: 'BR-02');
+    expect(other, isNotEmpty);
+  });
+
+  test('staff have limited access', () async {
+    final mine = await enrol(staffIds: [staff]);
+    await as('s@x.pk');
+    expect(await repo.assign(mine, [game], start: now, slot: 'morning'), (1, 0));
+    await repo.saveReview(mine, summary: 'draft', publish: false);
+    await expectLater(repo.saveReview(mine, summary: 'x', publish: true), denied('therapist'));
+    await expectLater(repo.removeChild(mine), denied());
+    await expectLater(repo.inviteStaff(name: 'Ab', email: 'a@b.pk', phone: '03001234567', title: 'x'), denied());
+    await as('t@x.pk');
+    await repo.updateChild(mine, staffIds: []);
+    await as('s@x.pk');
+    await expectLater(repo.assign(mine, [game], start: now, slot: 'evening'), denied('not assigned'));
+  });
+
+  test('turning off staff removes their children and sessions', () async {
+    final child = await enrol(staffIds: [staff]);
+    await repo.addShift(staffId: staff, staffName: 'H', childId: child, childName: 'Ali', weekday: 1, start: 540, end: 600);
+    await repo.setStaffActive(staff, false);
+    expect((await store.get('children/$child'))!['staffIds'], isEmpty);
+    expect(await repo.shifts(therapist).first, isEmpty);
+    await as('s@x.pk');
+    await expectLater(repo.myCentreId(), denied('turned off'));
+  });
+
+  test('schedule refuses clashes and bad times', () async {
+    final child = await enrol();
+    Future<void> add(String who, int a, int b, {String kid = ''}) => repo.addShift(staffId: who, staffName: who, childId: kid, childName: 'Ali', weekday: 2, start: a, end: b);
+    await add('s1', 540, 600, kid: child);
+    await add('s1', 600, 660);
+    await expectLater(add('s1', 570, 630), denied('already booked'));
+    await expectLater(add('s2', 570, 630, kid: child), denied('already has a session'));
+    await expectLater(add('s2', 700, 700), denied('end time'));
+  });
+
+  test('requests: duplicates, double handling, cancel, reject', () async {
+    await as('p@x.pk');
+    Future<void> send() => repo.sendRequest(centreId: therapist, childName: 'Ali', dob: DateTime(2020, 1, 1));
+    await send();
+    await expectLater(send(), denied('pending'));
+    final id = (await store.list('requests')).single['id'];
+    await as('q@x.pk');
+    await expectLater(repo.cancelRequest(id), denied());
+    await as('t@x.pk');
+    await expectLater(repo.rejectRequest(id, '  '), denied('reason'));
+    await repo.rejectRequest(id, 'No space');
+    await expectLater(repo.approveRequest(id, level: 'Mild'), denied('already handled'));
+  });
+
+  test('link code works once', () async {
+    await as('t@x.pk');
+    Future<String> add() => repo.addChildWithParent(childName: 'Sara', dob: DateTime(2021, 1, 1), level: 'Mild', parentName: 'Mum', parentPhone: '03331234567');
+    final code = await add();
+    await expectLater(add(), denied('already enrolled'));
+    await as('p@x.pk');
+    await repo.claimChild(' ${code.toLowerCase()} ');
+    expect((await repo.myChildren().first).single['name'], 'Sara');
+    await as('q@x.pk');
+    await expectLater(repo.claimChild(code), denied('already used'));
+  });
+
+  test('unverified centre and disabled account are blocked', () async {
+    await account('new@x.pk', 'therapist');
+    await expectLater(repo.myCentreId(), denied('not verified'));
+    await as('admin@x.pk');
+    await repo.setUserStatus(therapist, false);
+    await as('t@x.pk');
+    await expectLater(repo.myCentreId(), denied('permission'));
+  });
+
+  test('wrong password and duplicate account are refused', () async {
+    await expectLater(auth.signIn('p@x.pk', 'bad'), denied('incorrect'));
+    await expectLater(auth.signIn('nobody@x.pk', 'bad'), denied('incorrect'));
+    await expectLater(auth.signUp('P@X.pk', 'Pass1234'), denied('already exists'));
+  });
+}

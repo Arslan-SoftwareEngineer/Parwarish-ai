@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Previous version of the app, kept locally only
+/_old_app/
+
+# Machine-specific and secrets
+android/local.properties
+*serviceAccount*.json

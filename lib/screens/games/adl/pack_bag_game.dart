@@ -3,14 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../widgets/celebration_overlay.dart';
-import '../../../services/goal_session_context.dart';
 
 class DeskItem {
   final String id;
@@ -207,19 +204,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
 
     // Log to Firestore activity_logs
     try {
-      if (Firebase.apps.isNotEmpty) {
-        await FirebaseFirestore.instance
-            .collection('children')
-            .doc(_activeChildId)
-            .collection('activity_logs')
-            .add({
-          ...GoalSessionContext.logFields(),
-          'module_name': 'Pack Bag Routine',
-          'interaction_type': 'touch_game',
-          'completed_at': FieldValue.serverTimestamp(),
-          'duration_seconds': math.max(1, duration),
-        });
-      }
+      
     } catch (e) {
       debugPrint('PackBagGame activity log error: $e');
     }
