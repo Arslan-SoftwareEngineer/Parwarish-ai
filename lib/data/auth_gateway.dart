@@ -28,7 +28,7 @@ abstract class AuthGateway {
   Stream<AuthUser?> get changes;
   Future<AuthUser> signIn(String email, String password);
   Future<AuthUser> signUp(String email, String password);
-  Future<AuthUser?> signInWithProvider(String provider);
+  Future<AuthUser?> signInWithGoogle();
   Future<void> sendPasswordReset(String email);
   Future<void> sendVerification();
   Future<AuthUser?> reload();
@@ -86,9 +86,9 @@ class FirebaseAuthGateway extends AuthGateway {
       });
 
   @override
-  Future<AuthUser?> signInWithProvider(String provider) async {
+  Future<AuthUser?> signInWithGoogle() async {
     try {
-      final AuthProvider p = provider == 'apple' ? (AppleAuthProvider()..addScope('email')) : GoogleAuthProvider();
+      final p = GoogleAuthProvider();
       final c = kIsWeb ? await _auth.signInWithPopup(p) : await _auth.signInWithProvider(p);
       return _map(c.user);
     } on FirebaseAuthException catch (e) {
@@ -155,7 +155,7 @@ class MemoryAuthGateway extends AuthGateway {
   }
 
   @override
-  Future<AuthUser?> signInWithProvider(String provider) async => null;
+  Future<AuthUser?> signInWithGoogle() async => null;
   @override
   Future<void> sendPasswordReset(String email) async {}
   @override

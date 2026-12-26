@@ -20,7 +20,7 @@ flutter run -d chrome -t lib/main_web.dart   # therapist web portal
 
 ## Set up Firebase (once)
 
-1. Authentication: enable Email/Password. For Google or Apple sign-in, enable those providers too. Google on Android needs your SHA-1 in the project settings, and Apple needs an Apple developer account.
+1. Authentication: enable Email/Password. For Google sign-in, enable that provider too. Google on Android needs your SHA-1 in the project settings.
 2. Deploy the rules: `firebase deploy --only firestore:rules`.
 3. Create the admin: add a user in Authentication, then create the document `users/<that uid>` with `role: "admin"`, `status: "active"`, `name`, `email`.
 

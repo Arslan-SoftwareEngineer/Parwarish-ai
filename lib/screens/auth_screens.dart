@@ -94,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// Role picked on a sign-up screen, so a Google or Apple account finishes as that role.
+/// Role picked on a sign-up screen, so a Google account finishes as that role.
 String? pendingRole;
 
 void _openSignUp(BuildContext context, String role, bool portalOnly) =>
@@ -119,16 +119,15 @@ Widget _googleIcon() => Image.asset('assets/images/google_g.png', width: 20, hei
 List<Widget> _social(BuildContext context, String verb, {required String? role}) {
   final repo = AppScope.of(context);
   final nav = Navigator.of(context);
-  Future<void> use(String provider) async {
+  Future<void> use() async {
     pendingRole = role;
-    final ok = await attempt(() => repo.auth.signInWithProvider(provider));
+    final ok = await attempt(() => repo.auth.signInWithGoogle());
     // A closed popup is not an error, so only leave the page once signed in.
     if (ok && repo.auth.current != null) nav.popUntil((r) => r.isFirst);
   }
 
   return [
-    BusyButton(outlined: true, leading: _googleIcon(), label: '$verb ${tr('with Google', 'گوگل سے')}', onPressed: () => use('google')),
-    BusyButton(outlined: true, icon: Icons.apple, label: '$verb ${tr('with Apple', 'ایپل سے')}', onPressed: () => use('apple')),
+    BusyButton(outlined: true, leading: _googleIcon(), label: '$verb ${tr('with Google', 'گوگل سے')}', onPressed: use),
   ];
 }
 
@@ -146,7 +145,7 @@ Widget consentTile(String role, bool value, ValueChanged<bool> onChanged) => Che
       title: Text(consentText(role)),
     );
 
-/// Fields shared by sign-up and by first sign-in with Google or Apple.
+/// Fields shared by sign-up and by first sign-in with Google.
 class _Details {
   _Details(this.role);
   final String role;
