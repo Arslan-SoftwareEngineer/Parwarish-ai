@@ -188,7 +188,9 @@ class _LiveState<T> extends State<Live<T>> {
             debugPrint('Load failed: ${s.error}');
             final retry = FilledButton.tonal(onPressed: () => setState(() => _stream = widget.stream()), child: Text(tr('Retry', 'دوبارہ')));
             return page(EmptyState(Icons.cloud_off, tr('Could not load this', 'لوڈ نہیں ہو سکا'),
-                message: '${s.error}'.contains('permission-denied') ? tr('The server refused access to this account.', 'سرور نے رسائی رد کر دی۔') : tr('Check your internet connection.', 'اپنا انٹرنیٹ چیک کریں۔'),
+                message: s.error is Refused
+                    ? '${tr('The server refused access to this account.', 'سرور نے رسائی رد کر دی۔')}\n${(s.error as Refused).what}'
+                    : '${s.error}'.contains('permission-denied') ? tr('The server refused access to this account.', 'سرور نے رسائی رد کر دی۔') : tr('Check your internet connection.', 'اپنا انٹرنیٹ چیک کریں۔'),
                 action: fullPage ? Column(children: [retry, TextButton(onPressed: () => signOut(context), child: Text(tr('Sign out', 'سائن آؤٹ')))]) : retry));
           }
           if (s.connectionState == ConnectionState.waiting) {

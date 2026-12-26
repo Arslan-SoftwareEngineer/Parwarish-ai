@@ -27,7 +27,7 @@ service cloud.firestore {
       allow list: if admin();
       allow create: if signedIn() && uid() == id
         && request.resource.data.status == 'active'
-        && (request.resource.data.role in ['parent', 'therapist']
+        && ((request.resource.data.role in ['parent', 'therapist'] && !('centreId' in request.resource.data))
             || (request.resource.data.role == 'staff' && invited()
                 && request.resource.data.centreId == doc('staffInvites/' + email()).centreId));
       allow update: if signedIn() && uid() == id && active()
@@ -71,12 +71,13 @@ service cloud.firestore {
     match /verifications/{cid} {
       allow get: if admin() || (signedIn() && uid() == cid);
       allow list: if admin();
-      allow create, update: if role('therapist') && uid() == cid && request.resource.data.status == 'pending';
+      allow create, update: if role('therapist') && uid() == cid && request.resource.data.status == 'pending'
+        && (!has('centres/' + cid) || doc('centres/' + cid).status != 'approved');
       allow update: if admin() && changed().hasOnly(['status', 'reason']);
     }
 
     match /staffInvites/{id} {
-      allow get: if signedIn() && (email() == id || role('therapist'));
+      allow get: if signedIn() && (email() == id || owner(uid()));
       allow list: if active() && resource.data.centreId == uid();
       allow create: if owner(request.resource.data.centreId) && !has('staffInvites/' + id);
       allow delete: if signedIn() && (email() == id || (active() && resource.data.centreId == uid()));

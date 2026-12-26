@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'auth_gateway.dart';
 
 /// A record read from the store: its id plus plain fields.
 typedef Doc = Map<String, dynamic>;
@@ -85,8 +86,19 @@ class FirestoreStore extends DataStore {
 
   Doc? _read(DocumentSnapshot<Map<String, dynamic>> s) => s.exists ? {...s.data()!, 'id': s.id} : null;
 
+  /// Says which record the security rules refused, so the fault can be found.
+  Object _explain(Object e, String what) => e is FirebaseException && e.code == 'permission-denied' ? Refused(what) : e;
+
+  Future<T> _checked<T>(String what, Future<T> run) async {
+    try {
+      return await run;
+    } catch (e, s) {
+      Error.throwWithStackTrace(_explain(e, what), s);
+    }
+  }
+
   @override
-  Future<Doc?> get(String path) async => _read(await _db.doc(path).get());
+  Future<Doc?> get(String path) async => _read(await _checked('read $path', _db.doc(path).get()));
 
   /// Offline writes are queued by Firestore and only complete once the server
   /// answers, so do not keep the UI waiting longer than a few seconds.
@@ -95,10 +107,10 @@ class FirestoreStore extends DataStore {
 
   @override
   Future<void> set(String path, Doc data, {bool merge = false}) =>
-      _queued(_db.doc(path).set({...data}..remove('id'), SetOptions(merge: merge)));
+      _checked('write $path', _queued(_db.doc(path).set({...data}..remove('id'), SetOptions(merge: merge))));
 
   @override
-  Future<void> delete(String path) => _queued(_db.doc(path).delete());
+  Future<void> delete(String path) => _checked('delete $path', _queued(_db.doc(path).delete()));
 
   @override
   Stream<List<Doc>> watch(String collection, {Map<String, Object?> where = const {}, String? contains, Object? containsValue}) {
@@ -107,9 +119,9 @@ class FirestoreStore extends DataStore {
       q = q.where(w.key, isEqualTo: w.value);
     }
     if (contains != null) q = q.where(contains, arrayContains: containsValue);
-    return q.snapshots().map((s) => [for (final d in s.docs) {...d.data(), 'id': d.id}]);
+    return q.snapshots().map((s) => [for (final d in s.docs) {...d.data(), 'id': d.id}]).handleError((Object e) => throw _explain(e, 'list $collection'));
   }
 
   @override
-  Stream<Doc?> watchDoc(String path) => _db.doc(path).snapshots().map(_read);
+  Stream<Doc?> watchDoc(String path) => _db.doc(path).snapshots().map(_read).handleError((Object e) => throw _explain(e, 'read $path'));
 }

@@ -17,6 +17,12 @@ class AppError implements Exception {
   String toString() => message;
 }
 
+/// The database rules said no. [what] names the operation and record.
+class Refused extends AppError {
+  const Refused(this.what) : super('The server refused this request ($what).');
+  final String what;
+}
+
 abstract class AuthGateway {
   AuthUser? get current;
   Stream<AuthUser?> get changes;
