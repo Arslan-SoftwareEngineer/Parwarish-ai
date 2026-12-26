@@ -75,7 +75,10 @@ def main():
         sys.exit('build/web has no index.html, so nothing was published.')
 
     site = f'{API}/sites/{SITE}'
-    version = send('POST', f'{site}/versions', token, {'config': {'rewrites': [{'glob': '**', 'path': '/index.html'}]}})['name']
+    version = send('POST', f'{site}/versions', token, {'config': {
+        'rewrites': [{'glob': '**', 'path': '/index.html'}],
+        # Hosting's default lets browsers keep old files for an hour.
+        'headers': [{'glob': '**', 'headers': {'Cache-Control': 'no-cache'}}]}})['name']
     wanted = send('POST', f'{API}/{version}:populateFiles', token, {'files': files})
     missing = wanted.get('uploadRequiredHashes', [])
     for n, digest in enumerate(missing, 1):
