@@ -53,3 +53,7 @@ app.*.map.json
 # Machine-specific and secrets
 android/local.properties
 *serviceAccount*.json
+
+# Firebase service account keys: never commit
+*firebase-adminsdk*.json
+parwarish-key.json

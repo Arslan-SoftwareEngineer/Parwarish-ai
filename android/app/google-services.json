@@ -58,6 +58,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "997569502705-j6usoid987f3e4jmho4o7u1p6lcouvmf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.parwarish.parwarish_ai",
+            "certificate_hash": "90bd3310877f7e472e45b3cd6981de5a30c116dc"
+          }
+        },
+        {
           "client_id": "997569502705-4p13e452ra2o39p2t8vnav6rhgoov4um.apps.googleusercontent.com",
           "client_type": 3
         }
