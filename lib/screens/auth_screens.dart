@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../core/validators.dart';
 import '../data/repository.dart';
@@ -47,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final repo = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(actions: [TextButton(onPressed: LocalizationService.instance.toggleLanguage, child: Text(tr('اردو', 'English')))]),
+      appBar: AppBar(toolbarHeight: 68, actions: [Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: TextButton(onPressed: LocalizationService.instance.toggleLanguage, child: Text(tr('اردو', 'English'))))]),
       body: PageBody(maxWidth: 440, children: [
         _Brand(widget.portalOnly ? 'Therapist and staff portal' : tr('Sign in to continue', 'جاری رکھنے کے لیے سائن ان کریں')),
         Form(
@@ -65,7 +64,9 @@ class _LoginScreenState extends State<LoginScreen> {
             ]),
           ),
         ),
-        Align(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Align(
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton(
             onPressed: () async {
@@ -75,23 +76,60 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Text(tr('Forgot password?', 'پاس ورڈ بھول گئے؟')),
           ),
         ),
-        BusyButton(label: tr('Sign in', 'سائن ان'), onPressed: _submit),
-        if (!widget.portalOnly) ...[
-          const SizedBox(height: 10),
-          BusyButton(tonal: true, icon: Icons.g_mobiledata, label: tr('Continue with Google', 'گوگل سے جاری رکھیں'), onPressed: () => attempt(() => repo.auth.signInWithProvider('google'))),
-          if (defaultTargetPlatform == TargetPlatform.iOS) ...[
-            const SizedBox(height: 10),
-            BusyButton(tonal: true, icon: Icons.apple, label: 'Continue with Apple', onPressed: () => attempt(() => repo.auth.signInWithProvider('apple'))),
-          ],
-        ],
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SignUpScreen(portalOnly: widget.portalOnly))),
-          child: Text(tr('Create an account', 'نیا اکاؤنٹ بنائیں')),
         ),
+        BusyButton(label: tr('Sign in', 'سائن ان'), onPressed: _submit),
+        ..._social(context, tr('Continue', 'جاری رکھیں'), role: null),
+        const Divider(height: 32),
+        if (widget.portalOnly)
+          ..._professionalDoors(context, true)
+        else ...[
+          OutlinedButton(onPressed: () => _openSignUp(context, 'parent', false), child: Text(tr('Create a parent account', 'والدین کا اکاؤنٹ بنائیں'))),
+          TextButton(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfessionalScreen())),
+            child: Text(tr('Therapist or staff member?', 'معالج یا عملہ؟')),
+          ),
+        ],
       ]),
     );
   }
+}
+
+/// Role picked on a sign-up screen, so a Google or Apple account finishes as that role.
+String? pendingRole;
+
+void _openSignUp(BuildContext context, String role, bool portalOnly) =>
+    Navigator.push(context, MaterialPageRoute(builder: (_) => SignUpScreen(role: role, portalOnly: portalOnly)));
+
+List<Widget> _professionalDoors(BuildContext context, bool portalOnly) => [
+      OutlinedButton(onPressed: () => _openSignUp(context, 'therapist', portalOnly), child: const Text('Register as a therapist')),
+      OutlinedButton(onPressed: () => _openSignUp(context, 'staff', portalOnly), child: const Text('Join as invited staff')),
+    ];
+
+class ProfessionalScreen extends StatelessWidget {
+  const ProfessionalScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Therapists and staff')),
+        body: PageBody(maxWidth: 440, children: _professionalDoors(context, false)),
+      );
+}
+
+Widget _googleIcon() => Image.asset('assets/images/google_g.png', width: 20, height: 20, errorBuilder: (_, _, _) => const Icon(Icons.account_circle_outlined, size: 20));
+
+List<Widget> _social(BuildContext context, String verb, {required String? role}) {
+  final repo = AppScope.of(context);
+  final nav = Navigator.of(context);
+  Future<void> use(String provider) async {
+    pendingRole = role;
+    final ok = await attempt(() => repo.auth.signInWithProvider(provider));
+    // A closed popup is not an error, so only leave the page once signed in.
+    if (ok && repo.auth.current != null) nav.popUntil((r) => r.isFirst);
+  }
+
+  return [
+    BusyButton(outlined: true, leading: _googleIcon(), label: '$verb ${tr('with Google', 'گوگل سے')}', onPressed: () => use('google')),
+    BusyButton(outlined: true, icon: Icons.apple, label: '$verb ${tr('with Apple', 'ایپل سے')}', onPressed: () => use('apple')),
+  ];
 }
 
 /// What the person agrees to depends on who is signing up.
@@ -110,8 +148,8 @@ Widget consentTile(String role, bool value, ValueChanged<bool> onChanged) => Che
 
 /// Fields shared by sign-up and by first sign-in with Google or Apple.
 class _Details {
-  _Details(bool portalOnly) : role = portalOnly ? 'therapist' : 'parent';
-  String role;
+  _Details(this.role);
+  final String role;
   bool agreed = false;
   final name = TextEditingController(), phone = TextEditingController();
   void dispose() {
@@ -119,22 +157,7 @@ class _Details {
     phone.dispose();
   }
 
-  List<Widget> fields(bool portalOnly, StateSetter set) => [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: SegmentedButton<String>(
-            segments: [
-              if (!portalOnly) ButtonSegment(value: 'parent', label: Text(tr('Parent', 'والدین'))),
-              ButtonSegment(value: 'therapist', label: Text(tr('Therapist', 'معالج'))),
-              ButtonSegment(value: 'staff', label: Text(tr('Staff', 'عملہ'))),
-            ],
-            selected: {role},
-            onSelectionChanged: (s) => set(() {
-              role = s.first;
-              agreed = false;
-            }),
-          ),
-        ),
+  List<Widget> fields() => [
         if (role == 'staff') const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('Use the same email your therapist invited. Your name and role come from the invitation.')),
         Field(name, tr('Full name', 'پورا نام'), validator: Validators.name),
         Field(phone, tr('Mobile number', 'موبائل نمبر'), validator: Validators.phone, keyboard: TextInputType.phone, hint: '03001234567'),
@@ -145,7 +168,8 @@ class _Details {
 }
 
 class SignUpScreen extends StatefulWidget {
-  const SignUpScreen({super.key, required this.portalOnly});
+  const SignUpScreen({super.key, required this.role, required this.portalOnly});
+  final String role;
   final bool portalOnly;
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
@@ -154,7 +178,7 @@ class SignUpScreen extends StatefulWidget {
 class _SignUpScreenState extends State<SignUpScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController(), _password = TextEditingController(), _again = TextEditingController();
-  late final _details = _Details(widget.portalOnly);
+  late final _details = _Details(widget.role);
 
   @override
   void dispose() {
@@ -170,6 +194,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (!_details.agreed) return toast(tr('Tick the agreement to continue', 'جاری رکھنے کے لیے اتفاق پر نشان لگائیں'), Toast.warning);
     final repo = AppScope.of(context);
     final nav = Navigator.of(context);
+    pendingRole = widget.role;
     final ok = await attempt(() async {
       await repo.auth.signUp(_email.text.trim(), _password.text);
       await _details.save(repo);
@@ -179,55 +204,82 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('Create account', 'نیا اکاؤنٹ'))),
+        appBar: AppBar(
+          title: Text(switch (widget.role) {
+            'therapist' => 'Therapist registration',
+            'staff' => 'Staff sign-up',
+            _ => tr('Parent account', 'والدین کا اکاؤنٹ'),
+          }),
+        ),
         body: Form(
           key: _form,
           child: PageBody(maxWidth: 440, children: [
-            ..._details.fields(widget.portalOnly, setState),
+            ..._details.fields(),
             Field(_email, tr('Email', 'ای میل'), validator: Validators.email, keyboard: TextInputType.emailAddress),
             Field(_password, tr('Password', 'پاس ورڈ'), validator: Validators.newPassword, secret: true),
             Field(_again, tr('Repeat password', 'پاس ورڈ دوبارہ'), validator: (v) => v == _password.text ? null : tr('Passwords do not match', 'پاس ورڈ ایک جیسے نہیں'), secret: true),
             consentTile(_details.role, _details.agreed, (v) => setState(() => _details.agreed = v)),
             const SizedBox(height: 8),
             BusyButton(label: tr('Create account', 'اکاؤنٹ بنائیں'), onPressed: _submit),
+            const Divider(height: 32),
+            ..._social(context, tr('Sign up', 'سائن اپ'), role: widget.role),
           ]),
         ),
       );
 }
 
 class CompleteProfileScreen extends StatefulWidget {
-  const CompleteProfileScreen({super.key});
+  const CompleteProfileScreen({super.key, this.portalOnly = false});
+  final bool portalOnly;
   @override
   State<CompleteProfileScreen> createState() => _CompleteProfileState();
 }
 
 class _CompleteProfileState extends State<CompleteProfileScreen> {
   final _form = GlobalKey<FormState>();
-  final _details = _Details(false);
+  _Details? _details;
+
+  @override
+  void initState() {
+    super.initState();
+    // The phone app is for parents unless another door was used.
+    final role = pendingRole ?? (widget.portalOnly ? null : 'parent');
+    if (role != null) _details = _Details(role);
+  }
+
   @override
   void dispose() {
-    _details.dispose();
+    _details?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('Finish your profile', 'پروفائل مکمل کریں')), actions: [IconButton(onPressed: () => signOut(context), icon: const Icon(Icons.logout))]),
-        body: Form(
-          key: _form,
-          child: PageBody(maxWidth: 440, children: [
-            ..._details.fields(false, setState),
-            consentTile(_details.role, _details.agreed, (v) => setState(() => _details.agreed = v)),
+  Widget build(BuildContext context) {
+    final details = _details;
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('Finish your profile', 'پروفائل مکمل کریں')), actions: [IconButton(tooltip: 'Sign out', onPressed: () => signOut(context), icon: const Icon(Icons.logout))]),
+      body: Form(
+        key: _form,
+        child: PageBody(maxWidth: 440, children: [
+          if (details == null) ...[
+            const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('This account is not set up yet. How will you use the portal?', textAlign: TextAlign.center)),
+            OutlinedButton(onPressed: () => setState(() => _details = _Details('therapist')), child: const Text('I am a therapist')),
+            OutlinedButton(onPressed: () => setState(() => _details = _Details('staff')), child: const Text('I am invited staff')),
+          ] else ...[
+            ...details.fields(),
+            consentTile(details.role, details.agreed, (v) => setState(() => details.agreed = v)),
             BusyButton(
               label: tr('Continue', 'جاری رکھیں'),
               onPressed: () async {
-                if (!_details.agreed) return toast(tr('Tick the agreement to continue', 'جاری رکھنے کے لیے اتفاق پر نشان لگائیں'), Toast.warning);
-                if (_form.currentState!.validate()) await attempt(() => _details.save(AppScope.of(context)), success: tr('Profile saved', 'محفوظ ہو گیا'));
+                if (!details.agreed) return toast(tr('Tick the agreement to continue', 'جاری رکھنے کے لیے اتفاق پر نشان لگائیں'), Toast.warning);
+                if (_form.currentState!.validate()) await attempt(() => details.save(AppScope.of(context)), success: tr('Profile saved', 'محفوظ ہو گیا'));
               },
             ),
-          ]),
-        ),
-      );
+          ],
+        ]),
+      ),
+    );
+  }
 }
 
 class VerifyEmailScreen extends StatelessWidget {

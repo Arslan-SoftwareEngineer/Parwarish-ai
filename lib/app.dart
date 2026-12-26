@@ -87,37 +87,42 @@ class _GateState extends State<Gate> {
     return StreamBuilder<AuthUser?>(
       stream: repo.auth.changes,
       initialData: repo.auth.current,
+      // Fade whenever the account moves between signed out, child space and dashboards.
       builder: (context, snapshot) {
-        final user = snapshot.data;
-        if (user == null) {
-          if (!widget.portalOnly && prefs.getBool('onboarded') != true) {
-            return Onboarding(onDone: () {
-              prefs.setBool('onboarded', true);
-              setState(() {});
-            });
-          }
-          return LoginScreen(portalOnly: widget.portalOnly);
-        }
-        // A child is using this phone: stay in the child space after a restart.
-        final childId = prefs.getString('child_mode');
-        if (childId != null && !widget.portalOnly) return ChildSpace(childId: childId, onExit: () => setState(() {}));
-        return Live<Doc?>(
-          id: user.uid,
-          () => repo.watchProfile(user.uid),
-          (context, me) {
-            if (me == null) return const CompleteProfileScreen();
-            if (me['status'] == 'disabled') return const BlockedScreen('This account has been disabled. Contact your centre or the administrator.');
-            if (!user.verified) return const VerifyEmailScreen();
-            return switch (me['role']) {
-              'admin' => const AdminHome(),
-              'therapist' || 'staff' => TherapistGate(me: me),
-              'parent' => InviteCheck(
-                  email: user.email,
-                  child: widget.portalOnly ? const BlockedScreen('Parents use the Parwarish mobile app. This web portal is for therapists and staff.') : ParentHome(me: me, onChildMode: () => setState(() {}))),
-              _ => const BlockedScreen('Access denied.'),
-            };
-          },
-        );
+        final screen = _screen(repo, prefs, snapshot.data);
+        return fadeTo(screen, '${snapshot.data?.uid}|${screen.runtimeType}|${prefs.getString('child_mode')}');
+      },
+    );
+  }
+
+  Widget _screen(Repository repo, SharedPreferences prefs, AuthUser? user) {
+    if (user == null) {
+      if (!widget.portalOnly && prefs.getBool('onboarded') != true) {
+        return Onboarding(onDone: () {
+          prefs.setBool('onboarded', true);
+          setState(() {});
+        });
+      }
+      return LoginScreen(portalOnly: widget.portalOnly);
+    }
+    // A child is using this phone: stay in the child space after a restart.
+    final childId = prefs.getString('child_mode');
+    if (childId != null && !widget.portalOnly) return ChildSpace(childId: childId, onExit: () => setState(() {}));
+    return Live<Doc?>(
+      id: user.uid,
+      () => repo.watchProfile(user.uid),
+      (context, me) {
+        if (me == null) return CompleteProfileScreen(portalOnly: widget.portalOnly);
+        if (me['status'] == 'disabled') return const BlockedScreen('This account has been disabled. Contact your centre or the administrator.');
+        if (!user.verified) return const VerifyEmailScreen();
+        return switch (me['role']) {
+          'admin' => const AdminHome(),
+          'therapist' || 'staff' => TherapistGate(me: me),
+          'parent' => InviteCheck(
+              email: user.email,
+              child: widget.portalOnly ? const BlockedScreen('Parents use the Parwarish mobile app. This web portal is for therapists and staff.') : ParentHome(me: me, onChildMode: () => setState(() {}))),
+          _ => const BlockedScreen('Access denied.'),
+        };
       },
     );
   }

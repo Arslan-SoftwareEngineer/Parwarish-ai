@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class AuthUser {
   const AuthUser(this.uid, this.email, {this.verified = true});
@@ -56,6 +57,10 @@ class FirebaseAuthGateway extends AuthGateway {
         'too-many-requests' => 'Too many attempts. Wait a few minutes and try again.',
         'network-request-failed' => 'No internet connection. Check your network and try again.',
         'requires-recent-login' => 'Please sign in again to continue.',
+        'operation-not-allowed' => 'This sign-in method is not switched on yet. Use your email instead.',
+        'unauthorized-domain' => 'This website is not yet allowed to use this sign-in. Use your email instead.',
+        'popup-blocked' => 'Your browser blocked the sign-in window. Allow pop-ups and try again.',
+        'account-exists-with-different-credential' => 'This email already has an account. Sign in with your password.',
         _ => 'Sign-in failed ($code). Please try again.',
       };
 
@@ -78,7 +83,7 @@ class FirebaseAuthGateway extends AuthGateway {
   Future<AuthUser?> signInWithProvider(String provider) async {
     try {
       final AuthProvider p = provider == 'apple' ? (AppleAuthProvider()..addScope('email')) : GoogleAuthProvider();
-      final c = await _auth.signInWithProvider(p);
+      final c = kIsWeb ? await _auth.signInWithPopup(p) : await _auth.signInWithProvider(p);
       return _map(c.user);
     } on FirebaseAuthException catch (e) {
       if (e.code.contains('cancel') || e.code == 'popup-closed-by-user') return null;

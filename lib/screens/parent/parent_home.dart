@@ -34,7 +34,7 @@ class _ParentHomeState extends State<ParentHome> {
       }
       return Scaffold(
         appBar: AppBar(title: Text(titles[_tab]), actions: [const Bell(), IconButton(tooltip: 'Settings', onPressed: _settings, icon: const Icon(Icons.settings_outlined))]),
-        body: switch (_tab) {
+        body: fadeTo(switch (_tab) {
           0 => PageBody(children: [
               for (final c in children) _ChildCard(child: c, onStart: () => _enterChildSpace(c)),
               const SizedBox(height: 8),
@@ -45,7 +45,7 @@ class _ParentHomeState extends State<ParentHome> {
             ]),
           1 => _Picker(children: children, builder: (c) => AnalyticsView(childId: c['id'])),
           _ => _Picker(children: children, builder: (c) => ReviewList(childId: c['id'])),
-        },
+        }, _tab),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),

@@ -81,11 +81,12 @@ Future<bool> confirm(BuildContext context, {required String title, required Stri
 
 /// A button that shows progress and ignores repeat taps while working.
 class BusyButton extends StatefulWidget {
-  const BusyButton({super.key, required this.label, required this.onPressed, this.icon, this.tonal = false, this.expand = true});
+  const BusyButton({super.key, required this.label, required this.onPressed, this.icon, this.tonal = false, this.outlined = false, this.leading, this.expand = true});
   final String label;
   final Future<void> Function()? onPressed;
   final IconData? icon;
-  final bool tonal, expand;
+  final Widget? leading;
+  final bool tonal, outlined, expand;
   @override
   State<BusyButton> createState() => _BusyButtonState();
 }
@@ -107,16 +108,28 @@ class _BusyButtonState extends State<BusyButton> {
     final child = _busy
         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
         : Row(mainAxisSize: MainAxisSize.min, children: [
+            if (widget.leading != null) ...[widget.leading!, const SizedBox(width: 10)],
             if (widget.icon != null) ...[Icon(widget.icon, size: 20), const SizedBox(width: 8)],
             Flexible(child: Text(widget.label, textAlign: TextAlign.center)),
           ]);
     final onTap = _busy || widget.onPressed == null ? null : _run;
-    final style = FilledButton.styleFrom(minimumSize: Size(widget.expand ? double.infinity : 0, 50));
-    return widget.tonal
-        ? FilledButton.tonal(onPressed: onTap, style: style, child: child)
-        : FilledButton(onPressed: onTap, style: style, child: child);
+    final style = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(widget.expand ? double.infinity : 64, 48)));
+    final button = widget.outlined
+        ? OutlinedButton(onPressed: onTap, style: style, child: child)
+        : widget.tonal
+            ? FilledButton.tonal(onPressed: onTap, style: style, child: child)
+            : FilledButton(onPressed: onTap, style: style, child: child);
+    return widget.expand ? _column(button) : button;
   }
 }
+
+/// Stops a button stretching across a wide screen and keeps it apart from its neighbours.
+Widget _column(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Center(heightFactor: 1, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 360), child: SizedBox(width: double.infinity, child: child))),
+    );
+
+Widget _tidy(Widget w) => w is ButtonStyleButton ? _column(w) : w;
 
 class EmptyState extends StatelessWidget {
   const EmptyState(this.icon, this.title, {super.key, this.message = '', this.action});
@@ -132,11 +145,17 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: 12),
             Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
             if (message.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(message, textAlign: TextAlign.center)),
-            if (action != null) Padding(padding: const EdgeInsets.only(top: 16), child: action),
+            if (action != null) Padding(padding: const EdgeInsets.only(top: 16), child: _tidy(action!)),
           ]),
         ),
       );
 }
+
+/// Cross-fades when a different screen or tab takes this place.
+Widget fadeTo(Widget child, [Object? key]) => AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      child: KeyedSubtree(key: ValueKey(key ?? child.runtimeType), child: child),
+    );
 
 /// Loading, error and data states for a stream.
 class Live<T> extends StatefulWidget {
@@ -194,7 +213,7 @@ class PageBody extends StatelessWidget {
           return ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(16 + side, 16, 16 + side, 32),
-            children: children,
+            children: [for (final c in children) _tidy(c)],
           );
         }),
       );
@@ -253,7 +272,7 @@ Future<T?> sheet<T>(BuildContext context, List<Widget> Function(BuildContext, St
       builder: (c) => StatefulBuilder(
         builder: (c, set) => SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(c).bottom + MediaQuery.paddingOf(c).bottom),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: build(c, set)),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final w in build(c, set)) _tidy(w)]),
         ),
       ),
     );

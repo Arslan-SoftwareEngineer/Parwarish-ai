@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import '../services/theme_service.dart';
 
@@ -244,7 +245,7 @@ class AppTheme {
     final primary = getPrimaryColor(scheme);
     final secondary = getSecondaryColor(scheme);
 
-    return ThemeData(
+    return _polish(ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       scaffoldBackgroundColor: scaffoldBackground,
@@ -310,7 +311,7 @@ class AppTheme {
         ),
         labelStyle: const TextStyle(color: textSecondary, fontWeight: FontWeight.w500),
       ),
-    );
+    ));
   }
 
   // Dark Theme
@@ -318,7 +319,7 @@ class AppTheme {
     final primary = scheme == AppColorScheme.teal ? darkChildPrimary : getPrimaryColor(scheme);
     final secondary = getSecondaryColor(scheme);
 
-    return ThemeData(
+    return _polish(ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: darkScaffoldBackground,
@@ -385,6 +386,45 @@ class AppTheme {
         ),
         labelStyle: const TextStyle(color: darkTextSecondary, fontWeight: FontWeight.w500),
       ),
+    ));
+  }
+
+  /// Button shapes, hover lift, card shadows and screen transitions.
+  static ThemeData _polish(ThemeData t) {
+    final cs = t.colorScheme;
+    WidgetStateProperty<double> lift(double rest) => WidgetStateProperty.resolveWith((s) {
+          if (s.contains(WidgetState.disabled)) return 0;
+          if (s.contains(WidgetState.pressed)) return 1;
+          return s.contains(WidgetState.hovered) ? rest + 5 : rest;
+        });
+    ButtonStyle button(double rest, {Color? border, Color? fill}) => ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 12)),
+          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          side: border == null ? null : WidgetStatePropertyAll(BorderSide(color: border, width: 1.3)),
+          backgroundColor: fill == null ? null : WidgetStatePropertyAll(fill),
+          elevation: lift(rest),
+          shadowColor: const WidgetStatePropertyAll(Colors.black54),
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          animationDuration: const Duration(milliseconds: 180),
+        );
+    return t.copyWith(
+      filledButtonTheme: FilledButtonThemeData(style: button(2)),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: button(1, border: cs.primary, fill: cs.surfaceContainerLowest)),
+      textButtonTheme: TextButtonThemeData(style: button(0, border: cs.outlineVariant)),
+      cardTheme: t.cardTheme.copyWith(elevation: 2, shadowColor: Colors.black38),
+      pageTransitionsTheme: PageTransitionsTheme(builders: {
+        for (final p in TargetPlatform.values) p: p == TargetPlatform.iOS ? const CupertinoPageTransitionsBuilder() : const _FadeSlide(),
+      }),
     );
+  }
+}
+
+class _FadeSlide extends PageTransitionsBuilder {
+  const _FadeSlide();
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(opacity: curved, child: SlideTransition(position: Tween(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved), child: child));
   }
 }

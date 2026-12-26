@@ -145,16 +145,30 @@ void main() {
     expect(find.text('Sign in'), findsOneWidget);
   });
 
-  testWidgets('each role sees its own agreement', (t) async {
+  testWidgets('each role has its own sign-up screen', (t) async {
     await boot(t, size: const Size(390, 844));
-    await t.tap(find.text('Create an account'));
-    await settle(t);
-    expect(find.textContaining('my child’s details'), findsOneWidget);
-    for (final (role, words) in [('Therapist', 'registration details'), ('Staff', 'centre that invited me')]) {
-      await t.tap(find.text(role));
+    Future<void> open(String text) async {
+      await t.ensureVisible(find.text(text));
       await settle(t);
+      await t.tap(find.text(text));
+      await settle(t);
+    }
+
+    await open('Create a parent account');
+    expect(find.textContaining('my child’s details'), findsOneWidget);
+    expect(find.text('Therapist'), findsNothing);
+    expect(find.text('Staff'), findsNothing);
+    await t.pageBack();
+    await settle(t);
+    for (final (door, words) in [('Register as a therapist', 'registration details'), ('Join as invited staff', 'centre that invited me')]) {
+      await open('Therapist or staff member?');
+      await open(door);
       expect(find.textContaining(words), findsOneWidget);
       expect(find.textContaining('child’s'), findsNothing);
+      await t.pageBack();
+      await settle(t);
+      await t.pageBack();
+      await settle(t);
     }
   });
 

@@ -190,7 +190,7 @@ class _TherapistHomeState extends State<TherapistHome> {
                 child: IntrinsicHeight(child: NavigationRail(selectedIndex: index, onDestinationSelected: (i) => setState(() => _page = i), labelType: NavigationRailLabelType.all, destinations: [for (final p in pages) NavigationRailDestination(icon: Icon(p.$1), label: Text(p.$2))])),
               ),
             ),
-          Expanded(child: KeyedSubtree(key: ValueKey(pages[index].$2), child: pages[index].$3())),
+          Expanded(child: fadeTo(pages[index].$3(), pages[index].$2)),
         ]),
       );
     });
