@@ -66,7 +66,11 @@ class FirebaseAuthGateway extends AuthGateway {
   @override
   Future<AuthUser> signUp(String email, String password) => _guard(() async {
         final c = await _auth.createUserWithEmailAndPassword(email: email, password: password);
-        await c.user!.sendEmailVerification();
+        try {
+          await c.user!.sendEmailVerification();
+        } on FirebaseAuthException {
+          // The account exists. The verify screen offers "Send again".
+        }
         return _map(c.user)!;
       });
 

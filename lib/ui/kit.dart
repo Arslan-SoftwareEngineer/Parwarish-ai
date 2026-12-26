@@ -51,6 +51,10 @@ Future<bool> attempt(Future<void> Function() action, {String? success}) async {
     toast(e.message, Toast.error);
   } catch (e, s) {
     debugPrint('$e\n$s');
+    if ('$e'.contains('permission-denied')) {
+      toast(tr('The server refused this request. Please contact support.', 'سرور نے یہ درخواست رد کر دی۔'), Toast.error);
+      return false;
+    }
     toast(tr('Something went wrong. Please check your connection and try again.', 'کچھ غلط ہو گیا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔'), Toast.error);
   }
   return false;
@@ -158,13 +162,18 @@ class _LiveState<T> extends State<Live<T>> {
   Widget build(BuildContext context) => StreamBuilder<T>(
         stream: _stream,
         builder: (context, s) {
+          // Some of these are whole screens, so give those a page of their own.
+          final fullPage = Scaffold.maybeOf(context) == null;
+          Widget page(Widget child) => fullPage ? Scaffold(body: SafeArea(child: child)) : child;
           if (s.hasError) {
-            return EmptyState(Icons.cloud_off, tr('Could not load this', 'لوڈ نہیں ہو سکا'),
-                message: tr('Check your connection and permissions.', 'اپنا انٹرنیٹ چیک کریں۔'),
-                action: FilledButton.tonal(onPressed: () => setState(() => _stream = widget.stream()), child: Text(tr('Retry', 'دوبارہ'))));
+            debugPrint('Load failed: ${s.error}');
+            final retry = FilledButton.tonal(onPressed: () => setState(() => _stream = widget.stream()), child: Text(tr('Retry', 'دوبارہ')));
+            return page(EmptyState(Icons.cloud_off, tr('Could not load this', 'لوڈ نہیں ہو سکا'),
+                message: '${s.error}'.contains('permission-denied') ? tr('The server refused access to this account.', 'سرور نے رسائی رد کر دی۔') : tr('Check your internet connection.', 'اپنا انٹرنیٹ چیک کریں۔'),
+                action: fullPage ? Column(children: [retry, TextButton(onPressed: () => signOut(context), child: Text(tr('Sign out', 'سائن آؤٹ')))]) : retry));
           }
           if (s.connectionState == ConnectionState.waiting) {
-            return const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+            return page(const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())));
           }
           return widget.builder(context, s.data as T);
         },

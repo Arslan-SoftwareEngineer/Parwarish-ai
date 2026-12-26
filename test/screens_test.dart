@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parwarish_ai/app.dart';
+import 'package:parwarish_ai/data/auth_gateway.dart';
 import 'package:parwarish_ai/data/repository.dart';
+import 'package:parwarish_ai/data/store.dart';
 import 'package:parwarish_ai/services/localization_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'fixtures.dart';
@@ -128,6 +130,34 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('a refused account can still sign out', (t) async {
+    SharedPreferences.setMockInitialValues({'onboarded': true});
+    final auth = MemoryAuthGateway()..add('x@x.pk', 'Pass1234');
+    await t.runAsync(() => auth.signIn('x@x.pk', 'Pass1234'));
+    await t.pumpWidget(ParwarishApp(repo: Repository(_Refused(), auth)));
+    await settle(t);
+    expect(find.text('The server refused access to this account.'), findsOneWidget);
+    expect(find.byType(Scaffold), findsWidgets);
+    await t.tap(find.text('Sign out'));
+    await settle(t);
+    await t.tap(find.text('Sign out').last);
+    await settle(t);
+    expect(find.text('Sign in'), findsOneWidget);
+  });
+
+  testWidgets('each role sees its own agreement', (t) async {
+    await boot(t, size: const Size(390, 844));
+    await t.tap(find.text('Create an account'));
+    await settle(t);
+    expect(find.textContaining('my child’s details'), findsOneWidget);
+    for (final (role, words) in [('Therapist', 'registration details'), ('Staff', 'centre that invited me')]) {
+      await t.tap(find.text(role));
+      await settle(t);
+      expect(find.textContaining(words), findsOneWidget);
+      expect(find.textContaining('child’s'), findsNothing);
+    }
+  });
+
   testWidgets('Urdu lays out right to left', (t) async {
     await LocalizationService.instance.setLocale('ur');
     addTearDown(() => LocalizationService.instance.setLocale('en'));
@@ -141,4 +171,9 @@ Future<void> settle(WidgetTester t) async {
   for (var i = 0; i < 12; i++) {
     await t.pump(const Duration(milliseconds: 100));
   }
+}
+
+class _Refused extends MemoryStore {
+  @override
+  Stream<Map<String, dynamic>?> watchDoc(String path) => Stream.error('[cloud_firestore/permission-denied]');
 }

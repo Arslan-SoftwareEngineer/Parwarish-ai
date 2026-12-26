@@ -94,10 +94,25 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
+/// What the person agrees to depends on who is signing up.
+String consentText(String role) => switch (role) {
+      'therapist' => tr('I confirm my registration details are true and can be checked. My name and centre will be shown to parents. I will keep family information private and use it only for care.', 'میں تصدیق کرتا/کرتی ہوں کہ میری رجسٹریشن کی معلومات درست ہیں اور ان کی جانچ ہو سکتی ہے۔ میرا نام اور مرکز والدین کو دکھایا جائے گا۔ میں خاندانوں کی معلومات نجی رکھوں گا/گی اور صرف دیکھ بھال کے لیے استعمال کروں گا/گی۔'),
+      'staff' => tr('I agree that my name, email and phone are shared with the centre that invited me. I will keep family information private and use it only for care.', 'میں متفق ہوں کہ میرا نام، ای میل اور فون نمبر دعوت دینے والے مرکز کو دیا جائے۔ میں خاندانوں کی معلومات نجی رکھوں گا/گی اور صرف دیکھ بھال کے لیے استعمال کروں گا/گی۔'),
+      _ => tr('I agree that when I join a centre, it can see my contact details and my child’s details and progress.', 'میں متفق ہوں کہ جب میں کسی مرکز سے منسلک ہوں تو وہ میری رابطہ معلومات اور میرے بچے کی تفصیلات اور پیش رفت دیکھ سکتا ہے۔'),
+    };
+
+Widget consentTile(String role, bool value, ValueChanged<bool> onChanged) => CheckboxListTile(
+      value: value,
+      onChanged: (v) => onChanged(v!),
+      controlAffinity: ListTileControlAffinity.leading,
+      title: Text(consentText(role)),
+    );
+
 /// Fields shared by sign-up and by first sign-in with Google or Apple.
 class _Details {
   _Details(bool portalOnly) : role = portalOnly ? 'therapist' : 'parent';
   String role;
+  bool agreed = false;
   final name = TextEditingController(), phone = TextEditingController();
   void dispose() {
     name.dispose();
@@ -114,7 +129,10 @@ class _Details {
               ButtonSegment(value: 'staff', label: Text(tr('Staff', 'عملہ'))),
             ],
             selected: {role},
-            onSelectionChanged: (s) => set(() => role = s.first),
+            onSelectionChanged: (s) => set(() {
+              role = s.first;
+              agreed = false;
+            }),
           ),
         ),
         if (role == 'staff') const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('Use the same email your therapist invited. Your name and role come from the invitation.')),
@@ -137,7 +155,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController(), _password = TextEditingController(), _again = TextEditingController();
   late final _details = _Details(widget.portalOnly);
-  bool _agree = false;
 
   @override
   void dispose() {
@@ -150,7 +167,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return toast(tr('Please fix the highlighted fields', 'نشان زد خانے درست کریں'), Toast.warning);
-    if (!_agree) return toast(tr('Please accept the privacy notice', 'رازداری کا نوٹس قبول کریں'), Toast.warning);
+    if (!_details.agreed) return toast(tr('Tick the agreement to continue', 'جاری رکھنے کے لیے اتفاق پر نشان لگائیں'), Toast.warning);
     final repo = AppScope.of(context);
     final nav = Navigator.of(context);
     final ok = await attempt(() async {
@@ -170,12 +187,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             Field(_email, tr('Email', 'ای میل'), validator: Validators.email, keyboard: TextInputType.emailAddress),
             Field(_password, tr('Password', 'پاس ورڈ'), validator: Validators.newPassword, secret: true),
             Field(_again, tr('Repeat password', 'پاس ورڈ دوبارہ'), validator: (v) => v == _password.text ? null : tr('Passwords do not match', 'پاس ورڈ ایک جیسے نہیں'), secret: true),
-            CheckboxListTile(
-              value: _agree,
-              onChanged: (v) => setState(() => _agree = v!),
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(tr('I agree that my and my child’s details are shared with the centre I choose.', 'میں متفق ہوں کہ معلومات منتخب مرکز کو دی جائیں۔')),
-            ),
+            consentTile(_details.role, _details.agreed, (v) => setState(() => _details.agreed = v)),
             const SizedBox(height: 8),
             BusyButton(label: tr('Create account', 'اکاؤنٹ بنائیں'), onPressed: _submit),
           ]),
@@ -205,9 +217,11 @@ class _CompleteProfileState extends State<CompleteProfileScreen> {
           key: _form,
           child: PageBody(maxWidth: 440, children: [
             ..._details.fields(false, setState),
+            consentTile(_details.role, _details.agreed, (v) => setState(() => _details.agreed = v)),
             BusyButton(
               label: tr('Continue', 'جاری رکھیں'),
               onPressed: () async {
+                if (!_details.agreed) return toast(tr('Tick the agreement to continue', 'جاری رکھنے کے لیے اتفاق پر نشان لگائیں'), Toast.warning);
                 if (_form.currentState!.validate()) await attempt(() => _details.save(AppScope.of(context)), success: tr('Profile saved', 'محفوظ ہو گیا'));
               },
             ),
@@ -224,14 +238,12 @@ class VerifyEmailScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: EmptyState(Icons.mark_email_unread, tr('Verify your email', 'ای میل کی تصدیق کریں'),
-            message: '${tr('We sent a link to', 'ہم نے لنک بھیجا ہے')} ${repo.auth.current?.email}',
+            message: '${tr('We sent a link to', 'ہم نے لنک بھیجا ہے')} ${repo.auth.current?.email}\n${tr('Check your spam folder if you cannot see it.', 'اگر نہ ملے تو اسپیم فولڈر دیکھیں۔')}',
             action: Column(children: [
               BusyButton(label: tr('I have verified', 'تصدیق ہو گئی'), onPressed: () async {
-                final nav = context;
                 await attempt(() async {
                   final u = await repo.auth.reload();
-                  toast(u?.verified == true ? 'Email verified. Sign in again to continue.' : tr('Not verified yet', 'ابھی تصدیق نہیں ہوئی'), u?.verified == true ? Toast.success : Toast.warning);
-                  if (u?.verified == true && nav.mounted) await repo.auth.signOut();
+                  toast(u?.verified == true ? tr('Email verified', 'ای میل کی تصدیق ہو گئی') : tr('Not verified yet', 'ابھی تصدیق نہیں ہوئی'), u?.verified == true ? Toast.success : Toast.warning);
                 });
               }),
               TextButton(onPressed: () => attempt(repo.auth.sendVerification, success: tr('Link sent again', 'لنک دوبارہ بھیج دیا')), child: Text(tr('Send again', 'دوبارہ بھیجیں'))),
