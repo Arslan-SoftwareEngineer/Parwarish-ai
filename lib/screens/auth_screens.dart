@@ -1,20 +1,125 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/validators.dart';
 import '../data/repository.dart';
 import '../services/localization_service.dart';
+import '../theme/app_theme.dart';
 import '../ui/kit.dart';
 
-class _Brand extends StatelessWidget {
-  const _Brand(this.subtitle);
-  final String subtitle;
+/// The frame for every signed-out page: brand panel beside the form on wide
+/// screens, logo above it on phones.
+class _AuthFrame extends StatelessWidget {
+  const _AuthFrame({required this.title, this.subtitle, required this.children, this.portal = false, this.logo = false});
+  final String title;
+  final String? subtitle;
+  final List<Widget> children;
+  final bool portal, logo;
+
   @override
-  Widget build(BuildContext context) => Column(children: [
-        const SizedBox(height: 16),
-        ClipRRect(borderRadius: BorderRadius.circular(22), child: Image.asset('assets/images/app_logo.png', height: 88, errorBuilder: (_, _, _) => const Icon(Icons.spa, size: 72))),
-        const SizedBox(height: 8),
-        Text('Parwarish', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
-        Padding(padding: const EdgeInsets.only(top: 4, bottom: 20), child: Text(subtitle, textAlign: TextAlign.center)),
-      ]);
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final canBack = Navigator.canPop(context);
+    Widget form({required bool wide}) => SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 32),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    if (canBack) const BackButton(),
+                    const Spacer(),
+                    TextButton.icon(onPressed: LocalizationService.instance.toggleLanguage, icon: const Icon(Icons.translate_rounded, size: 18), label: Text(tr('اردو', 'English'))),
+                  ]),
+                  if (logo && !wide) const Padding(padding: EdgeInsets.only(top: 12, bottom: 4), child: Center(child: _Logo(88))),
+                  const SizedBox(height: 14),
+                  Text(title, textAlign: logo && !wide ? TextAlign.center : TextAlign.start, style: t.headlineMedium?.copyWith(fontSize: 27)),
+                  if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(subtitle!, textAlign: logo && !wide ? TextAlign.center : TextAlign.start, style: t.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant))),
+                  const SizedBox(height: 22),
+                  ...children,
+                ]),
+              ),
+            ),
+          ),
+        );
+    return Scaffold(
+      body: LayoutBuilder(builder: (context, box) {
+        if (box.maxWidth < 900) return form(wide: false);
+        return Row(children: [Expanded(flex: 5, child: _BrandPanel(portal: portal)), Expanded(flex: 6, child: form(wide: true))]);
+      }),
+    );
+  }
+}
+
+class _Logo extends StatelessWidget {
+  const _Logo(this.size);
+  final double size;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(size * .28), boxShadow: Brand.shadow(context, raised: true)),
+        clipBehavior: Clip.antiAlias,
+        child: Image.asset('assets/images/app_logo.png', semanticLabel: 'Parwarish', errorBuilder: (_, _, _) => IconTile(Icons.spa_rounded, size: size)),
+      );
+}
+
+class _BrandPanel extends StatelessWidget {
+  const _BrandPanel({required this.portal});
+  final bool portal;
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final points = portal
+        ? const [(Icons.child_care_rounded, 'Every child’s plan, progress and review in one place'), (Icons.groups_rounded, 'Staff see only the children assigned to them'), (Icons.verified_user_rounded, 'Centres are checked before they can enrol anyone')]
+        : [(Icons.child_care_rounded, tr('Calm games and daily activities', 'پرسکون کھیل اور روزانہ سرگرمیاں')), (Icons.insights_rounded, tr('See what your child did today', 'دیکھیں بچے نے آج کیا کیا')), (Icons.rate_review_rounded, tr('Read your therapist’s review', 'معالج کی رائے پڑھیں'))];
+    return Padding(
+      padding: const EdgeInsets.all(18),
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: Brand.hero(Theme.of(context).colorScheme), borderRadius: BorderRadius.circular(32), boxShadow: Brand.shadow(context, raised: true)),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(44),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const _Logo(92),
+                const SizedBox(height: 26),
+                Text('Parwarish.ai', style: t.displaySmall?.copyWith(color: Colors.white)),
+                const SizedBox(height: 6),
+                Text(portal ? 'Therapist and staff portal' : tr('Everyday skills, practised together', 'روزمرہ مہارتیں، مل کر'), style: t.titleMedium?.copyWith(color: Colors.white.withValues(alpha: .92), fontWeight: FontWeight.w500)),
+                const SizedBox(height: 34),
+                for (final (icon, text) in points)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: Row(children: [
+                      Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: Colors.white, size: 22)),
+                      const SizedBox(width: 15),
+                      Expanded(child: Text(text, style: t.bodyLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w500))),
+                    ]),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Or extends StatelessWidget {
+  const _Or();
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(children: [
+          const Expanded(child: Divider(height: 1)),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Text(tr('or', 'یا'), style: Theme.of(context).textTheme.bodySmall)),
+          const Expanded(child: Divider(height: 1)),
+        ]),
+      );
 }
 
 class LoginScreen extends StatefulWidget {
@@ -27,7 +132,6 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController(), _password = TextEditingController();
-  bool _show = false;
 
   @override
   void dispose() {
@@ -38,60 +142,72 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     final repo = AppScope.of(context);
-    await attempt(() => repo.auth.signIn(_email.text.trim(), _password.text), success: tr('Welcome back', 'خوش آمدید'));
+    pendingRole = null;
+    final ok = await attempt(() => repo.auth.signIn(_email.text.trim(), _password.text), success: tr('Signed in', 'سائن ان ہو گیا'));
+    if (ok) TextInput.finishAutofillContext();
+  }
+
+  Future<void> _forgot() async {
+    final repo = AppScope.of(context);
+    final email = TextEditingController(text: _email.text.trim());
+    final form = GlobalKey<FormState>();
+    await sheet(
+      context,
+      title: tr('Reset your password', 'پاس ورڈ دوبارہ بنائیں'),
+      subtitle: tr('We will email you a link to choose a new one.', 'ہم نیا پاس ورڈ بنانے کا لنک ای میل کریں گے۔'),
+      (c, _) => [
+        Form(key: form, child: Field(email, tr('Email', 'ای میل'), icon: Icons.mail_outline_rounded, validator: Validators.email, keyboard: TextInputType.emailAddress)),
+        BusyButton(
+          label: tr('Send link', 'لنک بھیجیں'),
+          onPressed: () async {
+            if (!form.currentState!.validate()) return;
+            // The same words whether or not the account exists, so nobody can
+            // use this page to find out who has one.
+            final ok = await attempt(() => repo.auth.sendPasswordReset(email.text.trim()), success: tr('If an account exists, a reset link has been sent. Check spam too.', 'اگر اکاؤنٹ موجود ہے تو لنک بھیج دیا گیا ہے۔ اسپیم بھی دیکھیں۔'));
+            if (ok && c.mounted) Navigator.pop(c);
+          },
+        ),
+      ],
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final repo = AppScope.of(context);
-    return Scaffold(
-      appBar: AppBar(toolbarHeight: 68, actions: [Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: TextButton(onPressed: LocalizationService.instance.toggleLanguage, child: Text(tr('اردو', 'English'))))]),
-      body: PageBody(maxWidth: 440, children: [
-        _Brand(widget.portalOnly ? 'Therapist and staff portal' : tr('Sign in to continue', 'جاری رکھنے کے لیے سائن ان کریں')),
-        Form(
-          key: _form,
-          child: AutofillGroup(
-            child: Column(children: [
-              Field(_email, tr('Email', 'ای میل'), validator: Validators.email, keyboard: TextInputType.emailAddress),
-              TextFormField(
-                controller: _password,
-                obscureText: !_show,
-                validator: (v) => Validators.required(v, tr('Password', 'پاس ورڈ')),
-                onFieldSubmitted: (_) => _submit(),
-                decoration: InputDecoration(labelText: tr('Password', 'پاس ورڈ'), suffixIcon: IconButton(tooltip: 'Show password', icon: Icon(_show ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _show = !_show))),
-              ),
-            ]),
+  Widget build(BuildContext context) => _AuthFrame(
+        portal: widget.portalOnly,
+        logo: true,
+        title: tr('Welcome', 'خوش آمدید'),
+        subtitle: widget.portalOnly ? 'Therapist and staff portal' : tr('Sign in to continue', 'جاری رکھنے کے لیے سائن ان کریں'),
+        children: [
+          Form(
+            key: _form,
+            child: AutofillGroup(
+              child: Column(children: [
+                Field(_email, tr('Email', 'ای میل'), icon: Icons.mail_outline_rounded, validator: Validators.email, keyboard: TextInputType.emailAddress, autofill: const [AutofillHints.email]),
+                PasswordField(_password, tr('Password', 'پاس ورڈ'), validator: (v) => Validators.required(v, tr('Password', 'پاس ورڈ')), onSubmitted: _submit),
+              ]),
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: TextButton(
-            onPressed: () async {
-              if (Validators.email(_email.text) != null) return toast(tr('Type your email above first', 'پہلے اوپر ای میل لکھیں'), Toast.warning);
-              await attempt(() => repo.auth.sendPasswordReset(_email.text.trim()), success: tr('If an account exists, a reset link has been sent', 'اگر اکاؤنٹ موجود ہے تو لنک بھیج دیا گیا ہے'));
-            },
-            child: Text(tr('Forgot password?', 'پاس ورڈ بھول گئے؟')),
-          ),
-        ),
-        ),
-        BusyButton(label: tr('Sign in', 'سائن ان'), onPressed: _submit),
-        ..._social(context, tr('Continue', 'جاری رکھیں'), role: null),
-        const Divider(height: 32),
-        if (widget.portalOnly)
-          ..._professionalDoors(context, true)
-        else ...[
-          OutlinedButton(onPressed: () => _openSignUp(context, 'parent', false), child: Text(tr('Create a parent account', 'والدین کا اکاؤنٹ بنائیں'))),
-          TextButton(
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfessionalScreen())),
-            child: Text(tr('Therapist or staff member?', 'معالج یا عملہ؟')),
-          ),
+          Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: _forgot, child: Text(tr('Forgot password?', 'پاس ورڈ بھول گئے؟')))),
+          const SizedBox(height: 10),
+          BusyButton(label: tr('Sign in', 'سائن ان'), onPressed: _submit),
+          const _Or(),
+          _google(context, tr('Continue', 'جاری رکھیں'), role: null),
+          const SizedBox(height: 18),
+          Text(tr('New to Parwarish?', 'پہلی بار آئے ہیں؟'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 4),
+          if (widget.portalOnly)
+            ..._professionalDoors(context, true)
+          else ...[
+            column(OutlinedButton(onPressed: () => _openSignUp(context, 'parent', false), child: Text(tr('Create a parent account', 'والدین کا اکاؤنٹ بنائیں')))),
+            column(TextButton(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfessionalScreen())),
+              child: Text(tr('Therapist or staff member?', 'معالج یا عملہ؟')),
+            )),
+          ],
         ],
-      ]),
-    );
-  }
+      );
 }
 
 /// Role picked on a sign-up screen, so a Google account finishes as that role.
@@ -101,34 +217,35 @@ void _openSignUp(BuildContext context, String role, bool portalOnly) =>
     Navigator.push(context, MaterialPageRoute(builder: (_) => SignUpScreen(role: role, portalOnly: portalOnly)));
 
 List<Widget> _professionalDoors(BuildContext context, bool portalOnly) => [
-      OutlinedButton(onPressed: () => _openSignUp(context, 'therapist', portalOnly), child: const Text('Register as a therapist')),
-      OutlinedButton(onPressed: () => _openSignUp(context, 'staff', portalOnly), child: const Text('Join as invited staff')),
+      column(OutlinedButton(onPressed: () => _openSignUp(context, 'therapist', portalOnly), child: const Text('Register as a therapist'))),
+      column(OutlinedButton(onPressed: () => _openSignUp(context, 'staff', portalOnly), child: const Text('Join as invited staff'))),
     ];
 
 class ProfessionalScreen extends StatelessWidget {
   const ProfessionalScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Therapists and staff')),
-        body: PageBody(maxWidth: 440, children: _professionalDoors(context, false)),
+  Widget build(BuildContext context) => _AuthFrame(
+        portal: true,
+        title: 'Therapists and staff',
+        subtitle: 'Therapists are checked by an administrator. Staff need an invitation from their centre.',
+        children: _professionalDoors(context, false),
       );
 }
 
-Widget _googleIcon() => Image.asset('assets/images/google_g.png', width: 20, height: 20, errorBuilder: (_, _, _) => const Icon(Icons.account_circle_outlined, size: 20));
-
-List<Widget> _social(BuildContext context, String verb, {required String? role}) {
+Widget _google(BuildContext context, String verb, {required String? role}) {
   final repo = AppScope.of(context);
   final nav = Navigator.of(context);
-  Future<void> use() async {
-    pendingRole = role;
-    final ok = await attempt(() => repo.auth.signInWithGoogle());
-    // A closed popup is not an error, so only leave the page once signed in.
-    if (ok && repo.auth.current != null) nav.popUntil((r) => r.isFirst);
-  }
-
-  return [
-    BusyButton(outlined: true, leading: _googleIcon(), label: '$verb ${tr('with Google', 'گوگل سے')}', onPressed: use),
-  ];
+  return BusyButton(
+    outlined: true,
+    leading: Image.asset('assets/images/google_g.png', width: 20, height: 20, excludeFromSemantics: true, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+    label: '$verb ${tr('with Google', 'گوگل سے')}',
+    onPressed: () async {
+      pendingRole = role;
+      final ok = await attempt(() => repo.auth.signInWithGoogle());
+      // A closed popup is not an error, so only leave the page once signed in.
+      if (ok && repo.auth.current != null) nav.popUntil((r) => r.isFirst);
+    },
+  );
 }
 
 /// What the person agrees to depends on who is signing up.
@@ -138,12 +255,28 @@ String consentText(String role) => switch (role) {
       _ => tr('I agree that when I join a centre, it can see my contact details and my child’s details and progress.', 'میں متفق ہوں کہ جب میں کسی مرکز سے منسلک ہوں تو وہ میری رابطہ معلومات اور میرے بچے کی تفصیلات اور پیش رفت دیکھ سکتا ہے۔'),
     };
 
-Widget consentTile(String role, bool value, ValueChanged<bool> onChanged) => CheckboxListTile(
-      value: value,
-      onChanged: (v) => onChanged(v!),
-      controlAffinity: ListTileControlAffinity.leading,
-      title: Text(consentText(role)),
+class _ConsentTile extends StatelessWidget {
+  const _ConsentTile(this.role, this.value, this.onChanged);
+  final String role;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Panel(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: EdgeInsets.zero,
+      border: value ? cs.primary : null,
+      child: CheckboxListTile(
+        value: value,
+        onChanged: (v) => onChanged(v!),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
+        title: Text(consentText(role), style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13.5)),
+      ),
     );
+  }
+}
 
 /// Fields shared by sign-up and by first sign-in with Google.
 class _Details {
@@ -156,10 +289,12 @@ class _Details {
     phone.dispose();
   }
 
+  bool get touched => name.text.isNotEmpty || phone.text.isNotEmpty;
+
   List<Widget> fields() => [
-        if (role == 'staff') const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('Use the same email your therapist invited. Your name and role come from the invitation.')),
-        Field(name, tr('Full name', 'پورا نام'), validator: Validators.name),
-        Field(phone, tr('Mobile number', 'موبائل نمبر'), validator: Validators.phone, keyboard: TextInputType.phone, hint: '03001234567'),
+        if (role == 'staff') const Notice('Use the same email your therapist invited. Your name and job title come from the invitation.', icon: Icons.badge_outlined),
+        Field(name, tr('Full name', 'پورا نام'), icon: Icons.person_outline_rounded, validator: Validators.name, capital: TextCapitalization.words, autofill: const [AutofillHints.name]),
+        Field(phone, tr('Mobile number', 'موبائل نمبر'), icon: Icons.phone_outlined, validator: Validators.phone, keyboard: TextInputType.phone, hint: '03001234567', autofill: const [AutofillHints.telephoneNumber]),
       ];
 
   /// Staff start as a plain account and are promoted when the invite is accepted.
@@ -174,10 +309,11 @@ class SignUpScreen extends StatefulWidget {
   State<SignUpScreen> createState() => _SignUpScreenState();
 }
 
-class _SignUpScreenState extends State<SignUpScreen> {
+class _SignUpScreenState extends State<SignUpScreen> with FollowsLanguage {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController(), _password = TextEditingController(), _again = TextEditingController();
   late final _details = _Details(widget.role);
+  bool _done = false;
 
   @override
   void dispose() {
@@ -198,31 +334,41 @@ class _SignUpScreenState extends State<SignUpScreen> {
       await repo.auth.signUp(_email.text.trim(), _password.text);
       await _details.save(repo);
     }, success: tr('Account created. Check your email to verify it.', 'اکاؤنٹ بن گیا۔ تصدیق کے لیے ای میل دیکھیں۔'));
-    if (ok) nav.popUntil((r) => r.isFirst);
+    // If only the profile failed, the first screen offers to finish it.
+    if (ok || repo.auth.current != null) {
+      _done = true;
+      nav.popUntil((r) => r.isFirst);
+    }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: Text(switch (widget.role) {
-            'therapist' => 'Therapist registration',
-            'staff' => 'Staff sign-up',
-            _ => tr('Parent account', 'والدین کا اکاؤنٹ'),
-          }),
-        ),
-        body: Form(
-          key: _form,
-          child: PageBody(maxWidth: 440, children: [
-            ..._details.fields(),
-            Field(_email, tr('Email', 'ای میل'), validator: Validators.email, keyboard: TextInputType.emailAddress),
-            Field(_password, tr('Password', 'پاس ورڈ'), validator: Validators.newPassword, secret: true),
-            Field(_again, tr('Repeat password', 'پاس ورڈ دوبارہ'), validator: (v) => v == _password.text ? null : tr('Passwords do not match', 'پاس ورڈ ایک جیسے نہیں'), secret: true),
-            consentTile(_details.role, _details.agreed, (v) => setState(() => _details.agreed = v)),
-            const SizedBox(height: 8),
+  Widget build(BuildContext context) => UnsavedGuard(
+        dirty: () => !_done && (_details.touched || _email.text.isNotEmpty || _password.text.isNotEmpty),
+        child: _AuthFrame(
+          portal: widget.role != 'parent',
+          title: switch (widget.role) { 'therapist' => 'Therapist registration', 'staff' => 'Staff sign-up', _ => tr('Parent account', 'والدین کا اکاؤنٹ') },
+          subtitle: switch (widget.role) {
+            'therapist' => 'After this you will enter your AHPC or PMDC number.',
+            'staff' => 'For people invited by a centre.',
+            _ => tr('Follow your child’s progress and work with a therapist.', 'بچے کی پیش رفت دیکھیں اور معالج کے ساتھ کام کریں۔'),
+          },
+          children: [
+            Form(
+              key: _form,
+              child: AutofillGroup(
+                child: Column(children: [
+                  ..._details.fields(),
+                  Field(_email, tr('Email', 'ای میل'), icon: Icons.mail_outline_rounded, validator: Validators.email, keyboard: TextInputType.emailAddress, autofill: const [AutofillHints.newUsername]),
+                  PasswordField(_password, tr('Password', 'پاس ورڈ'), isNew: true, meter: true, email: () => _email.text, validator: (v) => Validators.newPassword(v, email: _email.text)),
+                  PasswordField(_again, tr('Repeat password', 'پاس ورڈ دوبارہ'), isNew: true, validator: (v) => v == _password.text ? null : tr('Passwords do not match', 'پاس ورڈ ایک جیسے نہیں')),
+                ]),
+              ),
+            ),
+            _ConsentTile(_details.role, _details.agreed, (v) => setState(() => _details.agreed = v)),
             BusyButton(label: tr('Create account', 'اکاؤنٹ بنائیں'), onPressed: _submit),
-            const Divider(height: 32),
-            ..._social(context, tr('Sign up', 'سائن اپ'), role: widget.role),
-          ]),
+            const _Or(),
+            _google(context, tr('Sign up', 'سائن اپ'), role: widget.role),
+          ],
         ),
       );
 }
@@ -255,50 +401,85 @@ class _CompleteProfileState extends State<CompleteProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final details = _details;
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('Finish your profile', 'پروفائل مکمل کریں')), actions: [IconButton(tooltip: 'Sign out', onPressed: () => signOut(context), icon: const Icon(Icons.logout))]),
-      body: Form(
-        key: _form,
-        child: PageBody(maxWidth: 440, children: [
-          if (details == null) ...[
-            const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('This account is not set up yet. How will you use the portal?', textAlign: TextAlign.center)),
-            OutlinedButton(onPressed: () => setState(() => _details = _Details('therapist')), child: const Text('I am a therapist')),
-            OutlinedButton(onPressed: () => setState(() => _details = _Details('staff')), child: const Text('I am invited staff')),
-          ] else ...[
-            ...details.fields(),
-            consentTile(details.role, details.agreed, (v) => setState(() => details.agreed = v)),
-            BusyButton(
-              label: tr('Continue', 'جاری رکھیں'),
-              onPressed: () async {
-                if (!details.agreed) return toast(tr('Tick the agreement to continue', 'جاری رکھنے کے لیے اتفاق پر نشان لگائیں'), Toast.warning);
-                if (_form.currentState!.validate()) await attempt(() => details.save(AppScope.of(context)), success: tr('Profile saved', 'محفوظ ہو گیا'));
-              },
-            ),
-          ],
-        ]),
-      ),
+    return _AuthFrame(
+      portal: widget.portalOnly,
+      title: tr('Finish your profile', 'پروفائل مکمل کریں'),
+      subtitle: details == null ? 'This account is not set up yet. How will you use the portal?' : AppScope.of(context).auth.current?.email,
+      children: [
+        if (details == null) ...[
+          column(OutlinedButton(onPressed: () => setState(() => _details = _Details('therapist')), child: const Text('I am a therapist'))),
+          column(OutlinedButton(onPressed: () => setState(() => _details = _Details('staff')), child: const Text('I am invited staff'))),
+        ] else ...[
+          Form(key: _form, child: Column(children: details.fields())),
+          _ConsentTile(details.role, details.agreed, (v) => setState(() => details.agreed = v)),
+          BusyButton(
+            label: tr('Continue', 'جاری رکھیں'),
+            onPressed: () async {
+              if (!_form.currentState!.validate()) return;
+              if (!details.agreed) return toast(tr('Tick the agreement to continue', 'جاری رکھنے کے لیے اتفاق پر نشان لگائیں'), Toast.warning);
+              await attempt(() => details.save(AppScope.of(context)), success: tr('Profile saved', 'محفوظ ہو گیا'));
+            },
+          ),
+        ],
+        column(TextButton(onPressed: () => signOut(context), child: Text(tr('Sign out', 'سائن آؤٹ')))),
+      ],
     );
   }
 }
 
-class VerifyEmailScreen extends StatelessWidget {
+/// Waits for the person to open the link in their mail, and moves on by itself
+/// when they do.
+class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({super.key});
+  @override
+  State<VerifyEmailScreen> createState() => _VerifyEmailState();
+}
+
+class _VerifyEmailState extends State<VerifyEmailScreen> {
+  static const _wait = 60;
+  Timer? _timer;
+  int _ticks = 0, _resendAt = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      setState(() => _ticks++);
+      if (_ticks % 5 == 0) AppScope.of(context).auth.reload().then((_) {}, onError: (_) {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final repo = AppScope.of(context);
+    final left = _resendAt - _ticks;
     return Scaffold(
       body: SafeArea(
-        child: EmptyState(Icons.mark_email_unread, tr('Verify your email', 'ای میل کی تصدیق کریں'),
-            message: '${tr('We sent a link to', 'ہم نے لنک بھیجا ہے')} ${repo.auth.current?.email}\n${tr('Check your spam folder if you cannot see it.', 'اگر نہ ملے تو اسپیم فولڈر دیکھیں۔')}',
+        child: EmptyState(Icons.mark_email_unread_rounded, tr('Verify your email', 'ای میل کی تصدیق کریں'),
+            message: '${tr('We sent a link to', 'ہم نے لنک بھیجا ہے')} ${repo.auth.current?.email}\n${tr('Open it and this page will move on by itself. Check your spam folder if you cannot see it.', 'اسے کھولیں، یہ صفحہ خود آگے بڑھ جائے گا۔ اگر نہ ملے تو اسپیم فولڈر دیکھیں۔')}',
             action: Column(children: [
-              BusyButton(label: tr('I have verified', 'تصدیق ہو گئی'), onPressed: () async {
-                await attempt(() async {
-                  final u = await repo.auth.reload();
-                  toast(u?.verified == true ? tr('Email verified', 'ای میل کی تصدیق ہو گئی') : tr('Not verified yet', 'ابھی تصدیق نہیں ہوئی'), u?.verified == true ? Toast.success : Toast.warning);
-                });
-              }),
-              TextButton(onPressed: () => attempt(repo.auth.sendVerification, success: tr('Link sent again', 'لنک دوبارہ بھیج دیا')), child: Text(tr('Send again', 'دوبارہ بھیجیں'))),
-              TextButton(onPressed: () => signOut(context), child: Text(tr('Sign out', 'سائن آؤٹ'))),
+              BusyButton(
+                  label: tr('I have verified', 'تصدیق ہو گئی'),
+                  onPressed: () => attempt(() async {
+                        final ok = (await repo.auth.reload())?.verified == true;
+                        toast(ok ? tr('Email verified', 'ای میل کی تصدیق ہو گئی') : tr('Not verified yet', 'ابھی تصدیق نہیں ہوئی'), ok ? Toast.success : Toast.warning);
+                      })),
+              BusyButton(
+                  outlined: true,
+                  label: left > 0 ? '${tr('Send again in', 'دوبارہ بھیجیں')} $left' : tr('Send again', 'دوبارہ بھیجیں'),
+                  onPressed: left > 0
+                      ? null
+                      : () async {
+                          if (await attempt(repo.auth.sendVerification, success: tr('Link sent again', 'لنک دوبارہ بھیج دیا')) && mounted) setState(() => _resendAt = _ticks + _wait);
+                        }),
+              const SizedBox(height: 8),
+              TextButton(onPressed: () => signOut(context), child: Text(tr('Use a different account', 'دوسرا اکاؤنٹ استعمال کریں'))),
             ])),
       ),
     );
@@ -306,8 +487,8 @@ class VerifyEmailScreen extends StatelessWidget {
 }
 
 class BlockedScreen extends StatelessWidget {
-  const BlockedScreen(this.message, {super.key});
-  final String message;
+  const BlockedScreen(this.title, this.message, {super.key});
+  final String title, message;
   @override
-  Widget build(BuildContext context) => Scaffold(body: SafeArea(child: EmptyState(Icons.lock, message, action: FilledButton(onPressed: () => signOut(context), child: const Text('Sign out')))));
+  Widget build(BuildContext context) => Scaffold(body: SafeArea(child: EmptyState(Icons.lock_outline_rounded, title, message: message, action: FilledButton(onPressed: () => signOut(context), child: Text(tr('Sign out', 'سائن آؤٹ'))))));
 }

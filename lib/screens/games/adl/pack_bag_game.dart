@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../services/tts_service.dart';
@@ -32,11 +33,7 @@ class PackBagGame extends StatefulWidget {
   final String? childId;
   final bool? isUrdu;
 
-  const PackBagGame({
-    super.key,
-    this.childId,
-    this.isUrdu,
-  });
+  const PackBagGame({super.key, this.childId, this.isUrdu});
 
   @override
   State<PackBagGame> createState() => _PackBagGameState();
@@ -107,10 +104,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
     super.initState();
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
 
-    _zipperController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
+    _zipperController = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
     _speakInstruction();
   }
 
@@ -122,6 +116,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
   }
 
   Future<void> _speakInstruction() async {
+    if (!mounted) return;
     final text = _isUrdu
         ? 'سکول بیگ میں کاپی، پنسل باکس اور بوتل پیک کریں'
         : 'Drag the Notebook, Pencil Box, and Water Bottle into the backpack!';
@@ -147,6 +142,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
     } else {
       // Non-checklist item gently bounces back with zero error sound
       HapticFeedback.lightImpact();
+      ActivityResult.miss();
       setState(() {
         _recentlyBouncedItemId = item.id;
       });
@@ -175,15 +171,13 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
     });
     _zipperController.forward();
 
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     await Future.delayed(const Duration(milliseconds: 600));
 
     if (!mounted) return;
     setState(() {
       _isCompleted = true;
     });
-
-
 
     final praise = _isUrdu
         ? 'شاباش! سکول بیگ بالکل تیار ہے!'
@@ -204,11 +198,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFFEF3C7),
-                    Color(0xFFFFFBEB),
-                    Color(0xFFFDE68A),
-                  ],
+                  colors: [Color(0xFFFEF3C7), Color(0xFFFFFBEB), Color(0xFFFDE68A)],
                 ),
               ),
             ),
@@ -223,11 +213,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
                 const SizedBox(height: 10),
 
                 // Main Isometric Study Desk & Center Backpack
-                Expanded(
-                  child: Center(
-                    child: _buildIsometricDeskScene(),
-                  ),
-                ),
+                Expanded(child: Center(child: _buildIsometricDeskScene())),
 
                 // Bottom Desk Items Shelf (Draggables)
                 _buildDeskItemsTray(),
@@ -240,7 +226,6 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'سکول بیگ پیکنگ مشن' : 'Pack Bag Routine',
-              starsEarned: 50,
               onContinue: () {
                 Navigator.of(context).pop(true);
               },
@@ -250,57 +235,12 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('pack_bag_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFF59E0B).withOpacity(0.18),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.backpack_rounded, color: Color(0xFFD97706), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'بیگ پیک کرنا' : 'Pack Backpack',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.volume_up_rounded,
-              color: Color(0xFFD97706),
-            ),
-            onPressed: _speakInstruction,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildHeader() => GameHeader(
+    title: _isUrdu ? 'بیگ پیک کرنا' : 'Pack Backpack',
+    icon: Icons.backpack_rounded,
+    color: const Color(0xFFD97706),
+    onSpeak: _speakInstruction,
+  );
 
   Widget _buildTargetChecklistBanner() {
     final requiredItems = _allItems.where((i) => i.isRequired).toList();
@@ -312,13 +252,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
         color: Colors.white.withOpacity(0.95),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFFCD34D), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 3))],
       ),
       child: Row(
         children: requiredItems.map((item) {
@@ -330,10 +264,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
               decoration: BoxDecoration(
                 color: isPacked ? const Color(0xFFF0FDF4) : const Color(0xFFFEF3C7),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isPacked ? const Color(0xFF86EFAC) : const Color(0xFFFDE68A),
-                  width: 1.5,
-                ),
+                border: Border.all(color: isPacked ? const Color(0xFF86EFAC) : const Color(0xFFFDE68A), width: 1.5),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -346,24 +277,21 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
                       shape: BoxShape.circle,
                       color: isPacked ? AppTheme.mintGreen : const Color(0xFFF59E0B),
                     ),
-                    child: Icon(
-                      isPacked ? Icons.check_rounded : item.icon,
-                      color: Colors.white,
-                      size: 15,
-                    ),
+                    child: Icon(isPacked ? Icons.check_rounded : item.icon, color: Colors.white, size: 15),
                   ),
                   const SizedBox(width: 6),
                   Flexible(
-                    child: Text(
-                      _isUrdu ? item.titleUr : item.titleEn,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: isPacked ? FontWeight.bold : FontWeight.w700,
-                        color: isPacked ? const Color(0xFF166534) : const Color(0xFF92400E),
-                        decoration: isPacked ? TextDecoration.lineThrough : null,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _isUrdu ? item.titleUr : item.titleEn,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isPacked ? FontWeight.bold : FontWeight.w700,
+                          color: isPacked ? const Color(0xFF166534) : const Color(0xFF92400E),
+                          decoration: isPacked ? TextDecoration.lineThrough : null,
+                        ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -389,18 +317,10 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFFDE68A),
-                Color(0xFFFBBF24),
-                Color(0xFFD97706),
-              ],
+              colors: [Color(0xFFFDE68A), Color(0xFFFBBF24), Color(0xFFD97706)],
             ),
             boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFB45309).withOpacity(0.35),
-                blurRadius: 24,
-                offset: const Offset(0, 16),
-              ),
+              BoxShadow(color: const Color(0xFFB45309).withOpacity(0.35), blurRadius: 24, offset: const Offset(0, 16)),
             ],
             border: Border.all(color: const Color(0xFFFFFBEB), width: 3),
           ),
@@ -408,11 +328,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
             alignment: Alignment.center,
             children: [
               // Isometric Wooden Desk Grain Lines
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _DeskWoodGrainPainter(),
-                ),
-              ),
+              Positioned.fill(child: CustomPaint(painter: _DeskWoodGrainPainter())),
 
               // Open School Backpack (DragTarget in Center)
               _buildBackpackDragTarget(),
@@ -431,135 +347,158 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
       builder: (context, candidateData, rejectedData) {
         final isHovered = candidateData.isNotEmpty;
 
-        return AnimatedScale(
-          duration: const Duration(milliseconds: 250),
-          scale: isHovered ? 1.08 : 1.0,
-          curve: Curves.easeOutBack,
-          child: Container(
-            width: 200,
-            height: 240,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(36),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: _isBagZipped
-                    ? [const Color(0xFF1E40AF), const Color(0xFF1D4ED8), const Color(0xFF1E3A8A)]
-                    : (isHovered
-                        ? [const Color(0xFF2563EB), const Color(0xFF1D4ED8)]
-                        : [const Color(0xFF3B82F6), const Color(0xFF1E40AF)]),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.25),
-                  blurRadius: 18,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-              border: Border.all(
-                color: isHovered ? const Color(0xFF93C5FD) : Colors.white.withOpacity(0.6),
-                width: isHovered ? 3.5 : 2.5,
-              ),
-            ),
+        return GestureDetector(
+          onTap: _packFocused,
+          child: AnimatedScale(
+            duration: const Duration(milliseconds: 250),
+            scale: isHovered ? 1.08 : 1.0,
+            curve: Curves.easeOutBack,
             child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.topCenter,
               children: [
-                // Bag Front Pocket
+                // Carrying handle and straps
                 Positioned(
-                  bottom: 16,
-                  left: 20,
-                  right: 20,
+                  top: -22,
                   child: Container(
-                    height: 90,
+                    width: 74,
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1D4ED8).withOpacity(0.7),
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: Colors.white.withOpacity(0.4), width: 1.5),
-                    ),
-                    child: Center(
-                      child: Text(
-                        _isBagZipped ? 'PARWARISH' : '${_packedItemIds.length}/3',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
+                      border: Border.all(color: const Color(0xFF1E3A8A), width: 9),
                     ),
                   ),
                 ),
-
-                // Main Interior Compartment
-                Positioned(
-                  top: 20,
-                  left: 20,
-                  right: 20,
-                  child: _isBagZipped
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const SizedBox(height: 24),
-                              const Icon(Icons.lock_outline_rounded, color: Colors.white, size: 36),
-                              const SizedBox(height: 6),
-                              Text(
-                                _isUrdu ? 'بیگ بند ہو گیا' : 'Zipped & Ready!',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ],
-                          ).animate().scale(curve: Curves.elasticOut, duration: 600.ms),
-                        )
-                      : Column(
-                          children: [
-                            Text(
-                              _isUrdu ? 'یہاں سامان رکھیں' : 'Drop Here',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.9),
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
+                for (final left in [true, false])
+                  Positioned(
+                    top: 46,
+                    left: left ? -13 : null,
+                    right: left ? null : -13,
+                    child: Container(
+                      width: 24,
+                      height: 168,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E3A8A),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                Container(
+                  width: 200,
+                  height: 240,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(36),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: _isBagZipped
+                          ? [const Color(0xFF1E40AF), const Color(0xFF1D4ED8), const Color(0xFF1E3A8A)]
+                          : (isHovered
+                                ? [const Color(0xFF2563EB), const Color(0xFF1D4ED8)]
+                                : [const Color(0xFF3B82F6), const Color(0xFF1E40AF)]),
+                    ),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 18, offset: const Offset(0, 10)),
+                    ],
+                    border: Border.all(
+                      color: isHovered ? const Color(0xFF93C5FD) : Colors.white.withOpacity(0.6),
+                      width: isHovered ? 3.5 : 2.5,
+                    ),
+                  ),
+                  child: Stack(
+                    children: [
+                      // Bag Front Pocket
+                      Positioned(
+                        bottom: 16,
+                        left: 20,
+                        right: 20,
+                        child: Container(
+                          height: 90,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1D4ED8).withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: Colors.white.withOpacity(0.4), width: 1.5),
+                          ),
+                          child: Center(
+                            child: Text(
+                              _isBagZipped ? 'PARWARISH' : '${_packedItemIds.length}/3',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.5,
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            // Silhouettes of packed / remaining items
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 8,
-                              children: _allItems.where((i) => i.isRequired).map((item) {
-                                final isPacked = _packedItemIds.contains(item.id);
-                                return Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: isPacked
-                                        ? Colors.white
-                                        : Colors.white.withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(12),
-                                    boxShadow: isPacked
-                                        ? [
-                                            BoxShadow(
-                                              color: Colors.black.withOpacity(0.15),
-                                              blurRadius: 6,
-                                            )
-                                          ]
-                                        : null,
-                                  ),
-                                  child: Icon(
-                                    item.icon,
-                                    color: isPacked ? item.primaryColor : Colors.white.withOpacity(0.5),
-                                    size: 24,
-                                  ),
-                                ).animate(target: isPacked ? 1 : 0).scale(
-                                      curve: Curves.easeOutBack,
-                                      duration: 400.ms,
-                                    );
-                              }).toList(),
-                            ),
-                          ],
+                          ),
                         ),
+                      ),
+
+                      // Main Interior Compartment
+                      Positioned(
+                        top: 20,
+                        left: 20,
+                        right: 20,
+                        child: _isBagZipped
+                            ? Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(height: 24),
+                                    const Icon(Icons.lock_outline_rounded, color: Colors.white, size: 36),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      _isUrdu ? 'بیگ بند ہو گیا' : 'Zipped & Ready!',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ).animate().scale(curve: Curves.elasticOut, duration: 600.ms),
+                              )
+                            : Column(
+                                children: [
+                                  Text(
+                                    _isUrdu ? 'یہاں رکھیں یا دبائیں' : 'Drop here or tap',
+                                    style: TextStyle(
+                                      color: Colors.white.withOpacity(0.9),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  // Silhouettes of packed / remaining items
+                                  Wrap(
+                                    spacing: 10,
+                                    runSpacing: 8,
+                                    children: _allItems.where((i) => i.isRequired).map((item) {
+                                      final isPacked = _packedItemIds.contains(item.id);
+                                      return Container(
+                                            width: 44,
+                                            height: 44,
+                                            decoration: BoxDecoration(
+                                              color: isPacked ? Colors.white : Colors.white.withOpacity(0.2),
+                                              borderRadius: BorderRadius.circular(12),
+                                              boxShadow: isPacked
+                                                  ? [BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 6)]
+                                                  : null,
+                                            ),
+                                            child: Icon(
+                                              item.icon,
+                                              color: isPacked ? item.primaryColor : Colors.white.withOpacity(0.5),
+                                              size: 24,
+                                            ),
+                                          )
+                                          .animate(target: isPacked ? 1 : 0)
+                                          .scale(curve: Curves.easeOutBack, duration: 400.ms);
+                                    }).toList(),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -571,16 +510,20 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
 
   int _focusedItemIndex = 0;
 
+  /// Tapping the bag packs the item shown, for children who find dragging hard.
+  void _packFocused() {
+    final left = _allItems.where((i) => !_packedItemIds.contains(i.id)).toList();
+    if (_isBagZipped || left.isEmpty) return;
+    _onItemDropped(left[_focusedItemIndex.clamp(0, left.length - 1)]);
+  }
+
   Widget _buildDeskItemsTray() {
     final unpackedItems = _allItems.where((i) => !_packedItemIds.contains(i.id)).toList();
     if (unpackedItems.isEmpty) {
       return Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(28),
-        ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28)),
         child: Center(
           child: Text(
             _isUrdu ? '🎉 تمام اشیاء پیک ہو گئیں!' : '🎉 All items are packed!',
@@ -599,13 +542,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 14, offset: const Offset(0, 4))],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -622,18 +559,22 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
                   });
                 },
               ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _isUrdu ? 'اگلی چیز پیک کریں (1 بائے 1)' : 'Focus: Drag this item into bag',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
-                  ),
-                  Text(
-                    _isUrdu ? focusedItem.titleUr : focusedItem.titleEn,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _isUrdu ? 'اسے بیگ میں ڈالیں یا بیگ دبائیں' : 'Drag it in, or tap the bag',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                    ),
+                    Text(
+                      _isUrdu ? focusedItem.titleUr : focusedItem.titleEn,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
+                    ),
+                  ],
+                ),
               ),
               IconButton(
                 icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18),
@@ -648,63 +589,58 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
           const SizedBox(height: 6),
 
           // Shelf area with focused prominent item and testable draggables
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: _allItems.map((item) {
-              final isPacked = _packedItemIds.contains(item.id);
-              final isFocused = item.id == focusedItem.id;
-              final isBounced = _recentlyBouncedItemId == item.id;
+          FitWidth(
+            390,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: _allItems.map((item) {
+                final isPacked = _packedItemIds.contains(item.id);
+                final isFocused = item.id == focusedItem.id;
+                final isBounced = _recentlyBouncedItemId == item.id;
 
-              if (isPacked) {
-                return SizedBox(
-                  width: 50,
-                  height: 65,
-                  child: Center(
-                    child: Icon(Icons.check_circle_rounded, color: AppTheme.mintGreen.withOpacity(0.4), size: 26),
+                if (isPacked) {
+                  return SizedBox(
+                    width: 50,
+                    height: 65,
+                    child: Center(
+                      child: Icon(Icons.check_circle_rounded, color: AppTheme.mintGreen.withOpacity(0.4), size: 26),
+                    ),
+                  );
+                }
+
+                final widgetCard = _buildRealisticCartoonItem(item, isFocused: isFocused);
+
+                return Draggable<DeskItem>(
+                  key: Key('draggable_${item.id}'),
+                  data: item,
+                  feedback: Material(
+                    color: Colors.transparent,
+                    child: Transform.scale(scale: 1.2, child: _buildRealisticCartoonItem(item, isFocused: true)),
                   ),
-                );
-              }
-
-              final widgetCard = _buildRealisticCartoonItem(item, isFocused: isFocused);
-
-              return Draggable<DeskItem>(
-                key: Key('draggable_${item.id}'),
-                data: item,
-                feedback: Material(
-                  color: Colors.transparent,
-                  child: Transform.scale(
-                    scale: 1.2,
-                    child: _buildRealisticCartoonItem(item, isFocused: true),
-                  ),
-                ),
-                childWhenDragging: Opacity(
-                  opacity: 0.25,
-                  child: widgetCard,
-                ),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 350),
-                  curve: Curves.elasticOut,
-                  transform: Matrix4.translationValues(0, isBounced ? -14 : 0, 0),
-                  child: InkWell(
-                    onTap: () {
-                      final idx = unpackedItems.indexWhere((i) => i.id == item.id);
-                      if (idx != -1) setState(() => _focusedItemIndex = idx);
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        border: isFocused
-                            ? Border.all(color: const Color(0xFFF59E0B), width: 2)
-                            : null,
+                  childWhenDragging: Opacity(opacity: 0.25, child: widgetCard),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.elasticOut,
+                    transform: Matrix4.translationValues(0, isBounced ? -14 : 0, 0),
+                    child: InkWell(
+                      onTap: () {
+                        final idx = unpackedItems.indexWhere((i) => i.id == item.id);
+                        if (idx != -1) setState(() => _focusedItemIndex = idx);
+                      },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: isFocused ? Border.all(color: const Color(0xFFF59E0B), width: 2) : null,
+                        ),
+                        child: widgetCard,
                       ),
-                      child: widgetCard,
                     ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
         ],
       ),
@@ -740,9 +676,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
                 width: 15,
                 height: 5,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFCBD5E1), Color(0xFF94A3B8), Color(0xFFE2E8F0)],
-                  ),
+                  gradient: const LinearGradient(colors: [Color(0xFFCBD5E1), Color(0xFF94A3B8), Color(0xFFE2E8F0)]),
                   border: Border.all(color: const Color(0xFF64748B), width: 0.5),
                 ),
               ),
@@ -751,16 +685,11 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
                 width: 14,
                 height: 30,
                 decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFFFBBF24), Color(0xFFF59E0B), Color(0xFFD97706)],
-                  ),
+                  gradient: LinearGradient(colors: [Color(0xFFFBBF24), Color(0xFFF59E0B), Color(0xFFD97706)]),
                 ),
               ),
               // Sharpened cone wood
-              CustomPaint(
-                size: const Size(14, 10),
-                painter: _PencilTipPainter(),
-              ),
+              CustomPaint(size: const Size(14, 10), painter: _PencilTipPainter()),
             ],
           ),
         );
@@ -775,11 +704,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
             color: const Color(0xFF2563EB),
             borderRadius: BorderRadius.circular(6),
             boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF1D4ED8).withOpacity(0.35),
-                blurRadius: 6,
-                offset: const Offset(0, 3),
-              ),
+              BoxShadow(color: const Color(0xFF1D4ED8).withOpacity(0.35), blurRadius: 6, offset: const Offset(0, 3)),
             ],
           ),
           child: Row(
@@ -797,10 +722,7 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
                     return Container(
                       width: 8,
                       height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white70,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                      decoration: BoxDecoration(color: Colors.white70, borderRadius: BorderRadius.circular(2)),
                     );
                   }),
                 ),
@@ -869,13 +791,9 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
           decoration: BoxDecoration(
             color: const Color(0xFF10B981),
             borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(color: const Color(0xFF059669).withOpacity(0.35), blurRadius: 6),
-            ],
+            boxShadow: [BoxShadow(color: const Color(0xFF059669).withOpacity(0.35), blurRadius: 6)],
           ),
-          child: const Center(
-            child: Icon(Icons.cruelty_free_rounded, color: Colors.white, size: 30),
-          ),
+          child: const Center(child: Icon(Icons.cruelty_free_rounded, color: Colors.white, size: 30)),
         );
         break;
 
@@ -886,18 +804,12 @@ class _PackBagGameState extends State<PackBagGame> with SingleTickerProviderStat
           width: 52,
           height: 52,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFF472B6), Color(0xFFEC4899)],
-            ),
+            gradient: const LinearGradient(colors: [Color(0xFFF472B6), Color(0xFFEC4899)]),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: Colors.white, width: 2),
-            boxShadow: [
-              BoxShadow(color: const Color(0xFFEC4899).withOpacity(0.35), blurRadius: 6),
-            ],
+            boxShadow: [BoxShadow(color: const Color(0xFFEC4899).withOpacity(0.35), blurRadius: 6)],
           ),
-          child: const Center(
-            child: Icon(Icons.lunch_dining_rounded, color: Colors.white, size: 28),
-          ),
+          child: const Center(child: Icon(Icons.lunch_dining_rounded, color: Colors.white, size: 28)),
         );
         break;
     }

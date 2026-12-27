@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
@@ -115,9 +116,10 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
   }
 
   Future<void> _completeSession() async {
+    if (!mounted) return;
     _phaseTimer?.cancel();
     _breathController.stop();
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
 
     setState(() {
       _isCompleted = true;
@@ -192,7 +194,6 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'پھول سانس کی مشق' : 'Breathing Flower Meditation',
-              starsEarned: 50,
               onContinue: () => Navigator.of(context).pop(true),
             ),
         ],
@@ -200,59 +201,17 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('breathing_flower_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFDB2777).withOpacity(0.18),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.spa_rounded, color: Color(0xFFDB2777), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'پھول سے سانس لینا' : 'Breathing Flower',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.volume_up_rounded, color: Color(0xFFDB2777)),
-            onPressed: () {
+  Widget _buildHeader() => GameHeader(
+        title: _isUrdu ? 'پھول سے سانس لینا' : 'Breathing Flower',
+        icon: Icons.spa_rounded,
+        color: const Color(0xFFDB2777),
+        onSpeak: () {
               final text = _isUrdu
                   ? 'پھول کے ساتھ لمبی سانس لیں اور پرسکون محسوس کریں'
                   : 'Breathe in and out slowly with the blooming flower';
               TtsService.instance.speak(text, langCode: _isUrdu ? 'ur' : 'en');
             },
-          ),
-        ],
-      ),
-    );
-  }
+      );
 
   Widget _buildBreathsCounter() {
     return Container(
@@ -267,14 +226,14 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
         children: [
           const Icon(Icons.favorite_rounded, color: Color(0xFFDB2777), size: 18),
           const SizedBox(width: 8),
-          Text(
+          Flexible(child: Text(
             _isUrdu ? 'پرسکون سانسیں: $_completedBreaths' : 'Calm Breaths: $_completedBreaths',
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
               color: AppTheme.textPrimary,
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -299,7 +258,7 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
                 gradient: RadialGradient(
                   colors: [
                     const Color(0xFFF472B6).withOpacity(_currentPhase == BreathPhase.hold ? 0.38 : 0.22),
-                    Colors.transparent,
+                    const Color(0x00F472B6),
                   ],
                 ),
               ),
@@ -430,14 +389,14 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
         children: [
           Icon(phaseIcon, color: phaseColor, size: 24),
           const SizedBox(width: 10),
-          Text(
+          Flexible(child: Text(
             phaseText,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w900,
               color: phaseColor,
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -451,10 +410,11 @@ class _BreathingFlowerGameState extends State<BreathingFlowerGame> with SingleTi
         height: 56,
         child: ElevatedButton.icon(
           key: const Key('breathing_done_btn'),
-          onPressed: _completeSession,
+          // Finishing without a breath would tell the therapist it was practised.
+          onPressed: _completedBreaths < 1 ? null : _completeSession,
           icon: const Icon(Icons.check_circle_rounded, color: Colors.white, size: 24),
           label: Text(
-            _isUrdu ? 'میں پرسکون ہوں (مکمل)' : 'I Feel Peaceful (Complete)',
+            _completedBreaths < 1 ? (_isUrdu ? 'پہلے ایک سانس لیں' : 'Take one breath first') : (_isUrdu ? 'ہو گیا' : 'I feel calm'),
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,

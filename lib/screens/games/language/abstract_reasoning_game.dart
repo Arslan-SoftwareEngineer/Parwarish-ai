@@ -69,11 +69,12 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
   int _roundIndex = 0;
   String? _gentleHint;
   bool _isCompleted = false;
+  final _mix = ChoiceMixer();
 
   static const List<_AbstractPuzzle> _puzzles = [
     // 1. Why...?
     _AbstractPuzzle(
-      tagEn: 'WHY? Reasoning',
+      tagEn: 'Why?',
       tagUr: 'کیوں؟ منطق',
       scenarioEn: 'It is raining outside and Ali opens his umbrella.',
       scenarioUr: 'باہر بارش ہو رہی ہے اور علی نے اپنی چھتری کھولی ہے۔',
@@ -92,7 +93,7 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
     ),
     // 2. If...? & Predicting Outcomes
     _AbstractPuzzle(
-      tagEn: 'IF...? Prediction',
+      tagEn: 'If…?',
       tagUr: 'اگر...؟ اندازہ لگائیں',
       scenarioEn: 'Your hands got muddy while planting flowers.',
       scenarioUr: 'پودے لگاتے ہوئے آپ کے ہاتھ مٹی سے گندے ہو گئے۔',
@@ -115,7 +116,7 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
       tagUr: 'عجیب بات پہچانیں!',
       scenarioEn: 'Look closely: A little fish is wearing boots and riding a bicycle on a cloud!',
       scenarioUr: 'غور سے دیکھیں: ایک مچھلی جوتے پہن کر بادل پر سائیکل چلا رہی ہے!',
-      questionEn: 'What is irregular or silly in this scene?',
+      questionEn: 'What is silly in this picture?',
       questionUr: 'اس منظر میں کیا بات عجیب یا غلط ہے؟',
       sceneIcon: Icons.directions_bike_rounded,
       sceneColor: Color(0xFFEC4899),
@@ -130,7 +131,7 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
     ),
     // 4. Perspective Taking
     _AbstractPuzzle(
-      tagEn: 'Another\'s Perspective',
+      tagEn: 'How do they feel?',
       tagUr: 'دوسروں کے جذبات سمجھنا',
       scenarioEn: 'Zain dropped his favorite ice cream cone on the sidewalk.',
       scenarioUr: 'زین کی پسندیدہ آئس کریم زمین پر گر گئی۔',
@@ -149,7 +150,7 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
     ),
     // 5. Logical Sentence Completion & Factual Yes/No
     _AbstractPuzzle(
-      tagEn: 'Logical Completion',
+      tagEn: 'Finish the sentence',
       tagUr: 'جملہ مکمل کریں',
       scenarioEn: 'Think carefully about what keeps us warm!',
       scenarioUr: 'سوچ کر بتائیں سردی میں ہمیں کیا گرم رکھتا ہے!',
@@ -176,6 +177,7 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
   }
 
   Future<void> _speakPuzzle() async {
+    if (!mounted) return;
     if (_roundIndex >= _puzzles.length) return;
     final p = _puzzles[_roundIndex];
     await TtsService.instance.speak(
@@ -205,6 +207,7 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
       });
     } else {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       setState(() => _gentleHint = _isUrdu ? p.hintUr : p.hintEn);
       TtsService.instance.speak(
         _isUrdu ? p.hintUr : p.hintEn,
@@ -214,6 +217,7 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
   }
 
   Future<void> _completeGame() async {
+    if (!mounted) return;
     setState(() => _isCompleted = true);
   }
 
@@ -223,7 +227,7 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
 
     return CurriculumGameScaffold(
       title: _isUrdu ? 'کیوں اور اگر؟ جاسوس' : 'Why, If & Detective',
-      categoryLabel: _isUrdu ? 'سوچیں اور حل کریں • منطقی زبان' : 'Think & Solve • Abstract Language',
+      categoryLabel: _isUrdu ? 'سوچیں اور حل کریں' : 'Think & Solve',
       currentRound: _roundIndex + 1,
       totalRounds: _puzzles.length,
       accentColor: const Color(0xFFEC4899),
@@ -285,7 +289,7 @@ class _AbstractReasoningGameState extends State<AbstractReasoningGame> {
               ),
             ),
             const SizedBox(height: 20),
-            ...p.options.map((opt) {
+            ..._mix(_roundIndex, p.options).map((opt) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: InkWell(

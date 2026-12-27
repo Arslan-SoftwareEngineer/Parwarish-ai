@@ -67,6 +67,7 @@ class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
   final List<String> _pickedOrder = [];
   String? _gentleHint;
   bool _isCompleted = false;
+  final _mix = ChoiceMixer();
 
   static const List<_StoryStep> _sequenceCards = [
     _StoryStep(
@@ -192,6 +193,7 @@ class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
   }
 
   Future<void> _speakStagePrompt() async {
+    if (!mounted) return;
     if (_stageIndex == 0) {
       await TtsService.instance.speak(
         _isUrdu
@@ -232,6 +234,7 @@ class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
       }
     } else {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       final hint = _pickedOrder.isEmpty
           ? (_isUrdu ? 'سب سے پہلے بیج بونا ہوتا ہے!' : 'First, we plant the little seed in the pot!')
           : _pickedOrder.length == 1
@@ -263,6 +266,7 @@ class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
       });
     } else {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       setState(() => _gentleHint = _isUrdu ? q.hintUr : q.hintEn);
       TtsService.instance.speak(
         _isUrdu ? q.hintUr : q.hintEn,
@@ -272,6 +276,7 @@ class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
   }
 
   Future<void> _completeGame() async {
+    if (!mounted) return;
     setState(() => _isCompleted = true);
   }
 
@@ -280,8 +285,8 @@ class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
     final totalStages = 1 + _whQuestions.length;
 
     return CurriculumGameScaffold(
-      title: _isUrdu ? 'کہانی اور سوالات' : 'Story & Wh-Quest',
-      categoryLabel: _isUrdu ? 'کہانی کی ترتیب اور کون/کہاں/کب' : 'Story Order & Wh-Questions • Language',
+      title: _isUrdu ? 'کہانی اور سوالات' : 'Story & Questions',
+      categoryLabel: _isUrdu ? 'سنیں اور بتائیں' : 'Listen & Tell',
       currentRound: _stageIndex + 1,
       totalRounds: totalStages,
       accentColor: const Color(0xFF0284C7),
@@ -337,7 +342,7 @@ class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
                       child: Column(
                         children: [
                           Icon(
-                            isFilled ? step!.icon : Icons.looks_one_rounded,
+                            isFilled ? step!.icon : const [Icons.looks_one_rounded, Icons.looks_two_rounded, Icons.looks_3_rounded][idx],
                             color: isFilled ? step!.color : const Color(0xFF94A3B8),
                             size: 28,
                           ),
@@ -454,7 +459,7 @@ class _WhQuestionsStoryGameState extends State<WhQuestionsStoryGame> {
           ),
         ),
         const SizedBox(height: 20),
-        ...q.choices.map((c) {
+        ..._mix(_stageIndex, q.choices).map((c) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: InkWell(

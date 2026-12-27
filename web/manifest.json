@@ -1,12 +1,12 @@
 {
-    "name": "parwarish_ai",
-    "short_name": "parwarish_ai",
+    "name": "Parwarish.ai",
+    "short_name": "Parwarish",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F2F7F8",
+    "theme_color": "#0F7C7C",
+    "description": "Practice for autistic children, with daily progress for their parents and therapists.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

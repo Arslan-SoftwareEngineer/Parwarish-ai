@@ -36,3 +36,18 @@ flutter:
     - assets/animations/
     - assets/icons/
     - assets/images/
+
+  # DM Sans, SIL Open Font License (assets/fonts/OFL.txt)
+  fonts:
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/DMSans-700.ttf
+          weight: 700
+        - asset: assets/fonts/DMSans-800.ttf
+          weight: 800

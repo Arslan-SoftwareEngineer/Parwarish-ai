@@ -12,16 +12,18 @@ class Onboarding extends StatefulWidget {
 }
 
 class _OnboardingState extends State<Onboarding> {
+  bool get _still => MediaQuery.disableAnimationsOf(context);
+
   final _pages = PageController();
   int _page = 0;
   final Set<int> _tapped = {};
 
   static const _story = [
-    ('🌱', '🌸', 'Welcome to Parwarish', 'خوش آمدید', 'This app is for parents. It helps you care for your child and see them grow in everyday life skills.', 'یہ ایپ والدین کے لیے ہے۔ روزمرہ کاموں میں اپنے بچے کی پرورش اور ترقی دیکھیں۔', Color(0xFF6C7FD8)),
-    ('🤝', '🏥', 'You are not alone', 'آپ اکیلے نہیں', 'Choose a verified therapy centre and send a request. Your therapist builds a plan for your child.', 'تصدیق شدہ مرکز منتخب کریں اور درخواست بھیجیں۔ معالج آپ کے بچے کا منصوبہ بنائے گا۔', Color(0xFF5E9E7E)),
-    ('🧸', '🎮', 'Learning feels like play', 'کھیل کھیل میں سیکھیں', 'Open the Child Space for calm lessons and games: washing hands, dressing, speaking and more.', 'بچے کی دنیا کھولیں: ہاتھ دھونا، کپڑے پہننا، بولنا اور بہت کچھ۔', Color(0xFFDD8441)),
-    ('📒', '⭐', 'See every small step', 'ہر قدم دیکھیں', 'Check what was assigned, what is done, and what your therapist says about today.', 'دیکھیں کیا کام ملا، کیا مکمل ہوا، اور معالج نے آج کیا کہا۔', Color(0xFF8A6BC1)),
-    ('🌳', '🌈', 'Our journey starts now', 'سفر شروع کریں', 'Small steps every day add up. Let us walk this path together.', 'روز کے چھوٹے قدم بڑی تبدیلی لاتے ہیں۔ آئیں ساتھ چلیں۔', Color(0xFF4A5BB0)),
+    ('🌱', '🌸', 'Welcome to Parwarish', 'خوش آمدید', 'This app is for parents. It helps you care for your child and see them grow in everyday life skills.', 'یہ ایپ والدین کے لیے ہے۔ روزمرہ کاموں میں اپنے بچے کی پرورش اور ترقی دیکھیں۔', Color(0xFF0F7C7C)),
+    ('🤝', '🏥', 'You are not alone', 'آپ اکیلے نہیں', 'Choose a verified therapy centre and send a request. Your therapist builds a plan for your child.', 'تصدیق شدہ مرکز منتخب کریں اور درخواست بھیجیں۔ معالج آپ کے بچے کا منصوبہ بنائے گا۔', Color(0xFF2F855A)),
+    ('🧸', '🎮', 'Learning feels like play', 'کھیل کھیل میں سیکھیں', 'Open the Child Space for calm lessons and games: washing hands, dressing, speaking and more.', 'بچے کی دنیا کھولیں: ہاتھ دھونا، کپڑے پہننا، بولنا اور بہت کچھ۔', Color(0xFFB86A12)),
+    ('📒', '⭐', 'See every small step', 'ہر قدم دیکھیں', 'Check what was assigned, what is done, and what your therapist says about today.', 'دیکھیں کیا کام ملا، کیا مکمل ہوا، اور معالج نے آج کیا کہا۔', Color(0xFF6558C4)),
+    ('🌳', '🌈', 'Our journey starts now', 'سفر شروع کریں', 'Small steps every day add up. Let us walk this path together.', 'روز کے چھوٹے قدم بڑی تبدیلی لاتے ہیں۔ آئیں ساتھ چلیں۔', Color(0xFF0A5659)),
   ];
 
   void _go(int i) => _pages.animateToPage(i, duration: const Duration(milliseconds: 450), curve: Curves.easeInOutCubic);
@@ -42,11 +44,14 @@ class _OnboardingState extends State<Onboarding> {
         decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: .28), Theme.of(context).scaffoldBackgroundColor])),
         child: SafeArea(
           child: Column(children: [
-            Row(children: [
-              TextButton.icon(onPressed: LocalizationService.instance.toggleLanguage, icon: const Icon(Icons.translate), label: Text(tr('اردو', 'English'))),
-              const Spacer(),
-              if (!last) TextButton(onPressed: widget.onDone, child: Text(tr('Skip', 'چھوڑیں'))),
-            ]),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(children: [
+                TextButton.icon(onPressed: LocalizationService.instance.toggleLanguage, icon: const Icon(Icons.translate_rounded, size: 18), label: Text(tr('اردو', 'English'))),
+                const Spacer(),
+                if (!last) TextButton(onPressed: widget.onDone, child: Text(tr('Skip', 'چھوڑیں'))),
+              ]),
+            ),
             Expanded(
               child: PageView.builder(
                 controller: _pages,
@@ -71,10 +76,10 @@ class _OnboardingState extends State<Onboarding> {
                                 width: art,
                                 height: art,
                                 alignment: Alignment.center,
-                                decoration: BoxDecoration(shape: BoxShape.circle, color: s.$7.withValues(alpha: .18)),
-                                child: Text(opened ? s.$2 : s.$1, key: ValueKey(opened), style: TextStyle(fontSize: art * .5)).animate(key: ValueKey('$i$opened')).scale(begin: const Offset(.4, .4), duration: 500.ms, curve: Curves.elasticOut),
+                                decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).colorScheme.surface, border: Border.all(color: s.$7.withValues(alpha: .25), width: 10), boxShadow: [BoxShadow(color: s.$7.withValues(alpha: .28), blurRadius: 40, offset: const Offset(0, 18))]),
+                                child: Text(opened ? s.$2 : s.$1, key: ValueKey(opened), style: TextStyle(fontSize: art * .44)).animate(key: ValueKey('$i$opened')).scale(begin: const Offset(.4, .4), duration: 500.ms, curve: Curves.elasticOut),
                               ),
-                            ).animate(onPlay: (c) => c.repeat(reverse: true)).moveY(begin: -5, end: 5, duration: 1800.ms, curve: Curves.easeInOut),
+                            ).animate(onPlay: (c) => _still ? c.stop() : c.repeat(reverse: true)).moveY(begin: -5, end: 5, duration: 1800.ms, curve: Curves.easeInOut),
                           ),
                           const SizedBox(height: 8),
                           Text(tr('Tap the picture ✨', 'تصویر کو چھوئیں ✨'), style: Theme.of(context).textTheme.bodySmall),
@@ -95,11 +100,11 @@ class _OnboardingState extends State<Onboarding> {
             ]),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-              child: FilledButton(
+              child: column(FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 54)),
                 onPressed: () => last ? widget.onDone() : _go(_page + 1),
                 child: Text(last ? tr('Get started', 'شروع کریں') : tr('Next', 'اگلا')),
-              ),
+              )),
             ),
           ]),
         ),

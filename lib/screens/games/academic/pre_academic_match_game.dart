@@ -55,11 +55,31 @@ class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
   int _roundIndex = 0;
   String? _gentleHint;
   bool _isCompleted = false;
+  final _mix = ChoiceMixer();
 
-  static const List<_AcademicRound> _rounds = [
+  /// Rhymes only work in the language they are spoken in.
+  static const _urduRhyme = _AcademicRound(
+    tagEn: 'Rhyming Words',
+    tagUr: 'ہم قافیہ الفاظ',
+    questionEn: 'Which word rhymes with "بال"?',
+    questionUr: '"بال" کا ہم آواز لفظ کون سا ہے؟',
+    visualBanner: 'بال  ↔  ?',
+    correctId: 'jaal',
+    hintEn: 'بال and جال end with the same sound!',
+    hintUr: 'بال اور جال کی آخری آواز ایک جیسی ہے!',
+    choices: [
+      _AcademicChoice(id: 'jaal', display: '🕸️ جال'),
+      _AcademicChoice(id: 'phool', display: '🌸 پھول'),
+      _AcademicChoice(id: 'kitab', display: '📖 کتاب'),
+    ],
+  );
+
+  late final _rounds = [for (final r in _allRounds) _isUrdu && r.correctId == 'hat' ? _urduRhyme : r];
+
+  static const List<_AcademicRound> _allRounds = [
     // 1. Matches number to quantity
     _AcademicRound(
-      tagEn: 'Number to Quantity',
+      tagEn: 'How many?',
       tagUr: 'عدد اور تعداد',
       questionEn: 'Count the stars! Which number matches?',
       questionUr: 'ستارے گنیں! کون سا عدد درست ہے؟',
@@ -90,7 +110,7 @@ class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
     ),
     // 3. Uppercase to Lowercase Letters
     _AcademicRound(
-      tagEn: 'Uppercase ↔ Lowercase',
+      tagEn: 'Big and small letters',
       tagUr: 'بڑے اور چھوٹے حروف',
       questionEn: 'Match the big letter "M" to its small partner!',
       questionUr: 'بڑے حرف "M" کو اس کے چھوٹے حرف سے ملائیں!',
@@ -138,7 +158,7 @@ class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
     ),
     // 6. Adds Single-Digit Numbers (Advanced Academic #15)
     _AcademicRound(
-      tagEn: 'Single-Digit Addition',
+      tagEn: 'Add them up',
       tagUr: 'جمع کے سوالات',
       questionEn: 'Add the berries together: 2 + 3 = ?',
       questionUr: 'کل کتنے پھل ہیں: ۲ + ۳ = ؟',
@@ -162,6 +182,7 @@ class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
   }
 
   Future<void> _speakQuestion() async {
+    if (!mounted) return;
     if (_roundIndex >= _rounds.length) return;
     final r = _rounds[_roundIndex];
     await TtsService.instance.speak(
@@ -191,6 +212,7 @@ class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
       });
     } else {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       setState(() => _gentleHint = _isUrdu ? r.hintUr : r.hintEn);
       TtsService.instance.speak(
         _isUrdu ? r.hintUr : r.hintEn,
@@ -200,6 +222,7 @@ class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
   }
 
   Future<void> _completeGame() async {
+    if (!mounted) return;
     setState(() => _isCompleted = true);
   }
 
@@ -209,7 +232,7 @@ class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
 
     return CurriculumGameScaffold(
       title: _isUrdu ? 'حروف، گنتی اور الفاظ' : 'Letters, Numbers & Words',
-      categoryLabel: _isUrdu ? 'حروف اور گنتی • ابتدائی تعلیم' : 'Letters & Numbers • Pre-Academic',
+      categoryLabel: _isUrdu ? 'حروف اور گنتی' : 'Letters & Numbers',
       currentRound: _roundIndex + 1,
       totalRounds: _rounds.length,
       accentColor: const Color(0xFFF59E0B),
@@ -270,7 +293,7 @@ class _PreAcademicMatchGameState extends State<PreAcademicMatchGame> {
               ),
             ),
             const SizedBox(height: 20),
-            ...r.choices.map((c) {
+            ..._mix(_roundIndex, r.choices).map((c) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: SizedBox(

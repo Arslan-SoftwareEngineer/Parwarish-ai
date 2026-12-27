@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
@@ -50,11 +51,7 @@ class ToyChestCleanupGame extends StatefulWidget {
   final String? childId;
   final bool? isUrdu;
 
-  const ToyChestCleanupGame({
-    super.key,
-    this.childId,
-    this.isUrdu,
-  });
+  const ToyChestCleanupGame({super.key, this.childId, this.isUrdu});
 
   @override
   State<ToyChestCleanupGame> createState() => _ToyChestCleanupGameState();
@@ -152,6 +149,9 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
   CleanupCategory? _hoveredZoneCategory;
   bool _isCompleted = false;
 
+  /// Tapped item waiting for its place, for children who find dragging hard.
+  CleanupItem? _picked;
+
   Timer? _bounceTimer;
 
   @override
@@ -168,6 +168,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
   }
 
   Future<void> _speakInstruction() async {
+    if (!mounted) return;
     final text = _isUrdu
         ? 'کھلونے باکس میں، کتابیں شیلف پر اور کپڑے ٹوکری میں رکھیں!'
         : 'Sort toys into the chest, books onto the shelf, and clothes into the basket!';
@@ -175,6 +176,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
   }
 
   void _onItemDropped(CleanupItem item, CleanupCategory destinationCategory) {
+    _picked = null;
     if (item.category == destinationCategory) {
       HapticFeedback.mediumImpact();
       setState(() {
@@ -193,6 +195,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
     } else {
       // Gentle bounce back without jarring error sound
       HapticFeedback.lightImpact();
+      ActivityResult.miss();
       setState(() {
         _recentlyBouncedItemId = item.id;
         _hoveredZoneCategory = null;
@@ -213,15 +216,14 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
   }
 
   Future<void> _triggerCompletion() async {
+    if (!mounted) return;
     await Future.delayed(const Duration(milliseconds: 400));
     if (!mounted) return;
 
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     setState(() {
       _isCompleted = true;
     });
-
-
 
     final cheer = _isUrdu
         ? 'بہت خوب! کمرہ بالکل صاف اور منظم ہو گیا ہے!'
@@ -242,11 +244,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFFEF9C3),
-                    Color(0xFFFDFBF7),
-                    Color(0xFFF3E8FF),
-                  ],
+                  colors: [Color(0xFFFEF9C3), Color(0xFFFDFBF7), Color(0xFFF3E8FF)],
                 ),
               ),
             ),
@@ -263,16 +261,28 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                 // Top 3 Storage Zones (DragTargets)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: _zones.map((zone) => _buildStorageZoneWidget(zone)).toList(),
+                  child: FitWidth(
+                    340,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: _zones.map((zone) => _buildStorageZoneWidget(zone)).toList(),
+                    ),
                   ),
                 ),
 
-                const Spacer(),
-
                 // Bottom Scattered Floor Items Area (Draggables)
-                _buildFloorItemsTray(),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, box) => Align(
+                      alignment: Alignment.bottomCenter,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.bottomCenter,
+                        child: SizedBox(width: box.maxWidth, child: _buildFloorItemsTray()),
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 20),
               ],
             ),
@@ -282,7 +292,6 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'کمرے کی صفائی مشن' : 'Toy Chest Cleanup',
-              starsEarned: 50,
               onContinue: () => Navigator.of(context).pop(true),
             ),
         ],
@@ -290,54 +299,12 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('toy_cleanup_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFF59E0B).withOpacity(0.18),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.cleaning_services_rounded, color: Color(0xFFD97706), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'کمرے کی صفائی' : 'Clean Up Room',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.volume_up_rounded, color: Color(0xFFD97706)),
-            onPressed: _speakInstruction,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildHeader() => GameHeader(
+    title: _isUrdu ? 'کمرے کی صفائی' : 'Clean Up Room',
+    icon: Icons.cleaning_services_rounded,
+    color: const Color(0xFFD97706),
+    onSpeak: _speakInstruction,
+  );
 
   Widget _buildProgressCounter() {
     return Container(
@@ -353,12 +320,10 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
         children: [
           const Icon(Icons.stars_rounded, color: Color(0xFFF59E0B), size: 22),
           const SizedBox(width: 8),
-          Text(
-            _isUrdu ? 'صاف شدہ اشیاء: ${_sortedItemIds.length}/6' : 'Items Put Away: ${_sortedItemIds.length}/6',
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textPrimary,
+          Flexible(
+            child: Text(
+              _isUrdu ? 'صاف شدہ اشیاء: ${_sortedItemIds.length}/6' : 'Items Put Away: ${_sortedItemIds.length}/6',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
             ),
           ),
         ],
@@ -402,9 +367,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                     width: 90,
                     height: 24,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFD97706), Color(0xFFB45309)],
-                      ),
+                      gradient: const LinearGradient(colors: [Color(0xFFD97706), Color(0xFFB45309)]),
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                       border: Border.all(color: const Color(0xFFFDE68A), width: 1.5),
                     ),
@@ -433,11 +396,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: const Color(0xFFFDE68A), width: 2),
                     boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.25),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
+                      BoxShadow(color: Colors.black.withOpacity(0.25), blurRadius: 8, offset: const Offset(0, 4)),
                     ],
                   ),
                   child: Stack(
@@ -475,17 +434,11 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
               width: 96,
               height: 104,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF1D4ED8)],
-                ),
+                gradient: const LinearGradient(colors: [Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF1D4ED8)]),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFBFDBFE), width: 2),
                 boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF1D4ED8).withOpacity(0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
-                  ),
+                  BoxShadow(color: const Color(0xFF1D4ED8).withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4)),
                 ],
               ),
               child: Column(
@@ -529,17 +482,10 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                   end: Alignment.bottomCenter,
                   colors: [Color(0xFFA78BFA), Color(0xFF7C3AED), Color(0xFF5B21B6)],
                 ),
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
-                  bottom: Radius.circular(26),
-                ),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20), bottom: Radius.circular(26)),
                 border: Border.all(color: const Color(0xFFDDD6FE), width: 2),
                 boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF5B21B6).withOpacity(0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
-                  ),
+                  BoxShadow(color: const Color(0xFF5B21B6).withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4)),
                 ],
               ),
               child: Stack(
@@ -551,65 +497,49 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                     right: 10,
                     height: 18,
                     child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
                   // Wicker woven crosshatch lines
-                  Center(
-                    child: Icon(
-                      Icons.grid_view_rounded,
-                      color: Colors.white.withOpacity(0.25),
-                      size: 42,
-                    ),
-                  ),
+                  Center(child: Icon(Icons.grid_view_rounded, color: Colors.white.withOpacity(0.25), size: 42)),
                   // Clothes emblem
-                  const Center(
-                    child: Icon(Icons.checkroom_rounded, color: Colors.white, size: 28),
-                  ),
+                  const Center(child: Icon(Icons.checkroom_rounded, color: Colors.white, size: 28)),
                 ],
               ),
             );
             break;
         }
 
-        return AnimatedScale(
-          duration: const Duration(milliseconds: 200),
-          scale: isHovered ? 1.08 : 1.0,
-          curve: Curves.easeOutBack,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              containerGraphic,
-              const SizedBox(height: 6),
-              Text(
-                _isUrdu ? zone.titleUr : zone.titleEn,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                  color: AppTheme.textPrimary,
+        return GestureDetector(
+          onTap: _picked == null ? null : () => _onItemDropped(_picked!, zone.category),
+          child: AnimatedScale(
+            duration: const Duration(milliseconds: 200),
+            scale: isHovered ? 1.08 : 1.0,
+            curve: Curves.easeOutBack,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                containerGraphic,
+                const SizedBox(height: 6),
+                Text(
+                  _isUrdu ? zone.titleUr : zone.titleEn,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: zone.baseColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '$sortedInThisZone/2',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: zone.baseColor,
+                const SizedBox(height: 2),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: zone.baseColor.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$sortedInThisZone/2',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: zone.baseColor),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -623,25 +553,18 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.95),
         borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 14, offset: const Offset(0, 6))],
         border: Border.all(color: const Color(0xFFF3E8FF), width: 2),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            _isUrdu ? 'کھلونے باکس میں، کتابیں شیلف پر اور کپڑے ٹوکری میں ڈالیں' : 'Drag items into their 3D containers!',
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.textSecondary,
-            ),
+            _isUrdu
+                ? 'چیز کو کھینچ کر اس کی جگہ رکھیں، یا پہلے چیز پھر اس کی جگہ دبائیں'
+                : 'Drag each thing to its place, or tap it and then its place',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -657,11 +580,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                   width: 68,
                   height: 68,
                   child: Center(
-                    child: Icon(
-                      Icons.check_circle_rounded,
-                      color: AppTheme.mintGreen.withOpacity(0.4),
-                      size: 32,
-                    ),
+                    child: Icon(Icons.check_circle_rounded, color: AppTheme.mintGreen.withOpacity(0.4), size: 32),
                   ),
                 );
               }
@@ -673,20 +592,22 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                 data: item,
                 feedback: Material(
                   color: Colors.transparent,
-                  child: Transform.scale(
-                    scale: 1.15,
+                  child: Transform.scale(scale: 1.15, child: card),
+                ),
+                childWhenDragging: Opacity(opacity: 0.25, child: card),
+                child: GestureDetector(
+                  key: Key('tap_${item.id}'),
+                  onTap: () => setState(() => _picked = _picked == item ? null : item),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: isBounced ? Curves.elasticOut : Curves.easeOut,
+                    transform: Matrix4.translationValues(0, isBounced ? -12 : 0, 0),
+                    foregroundDecoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: _picked == item ? AppTheme.rewardAccent : Colors.transparent, width: 3),
+                    ),
                     child: card,
                   ),
-                ),
-                childWhenDragging: Opacity(
-                  opacity: 0.25,
-                  child: card,
-                ),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.elasticOut,
-                  transform: Matrix4.translationValues(0, isBounced ? -12 : 0, 0),
-                  child: card,
                 ),
               );
             }).toList(),
@@ -739,9 +660,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                 decoration: BoxDecoration(
                   color: bearColor,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(color: bearColor.withOpacity(0.35), blurRadius: 6),
-                  ],
+                  boxShadow: [BoxShadow(color: bearColor.withOpacity(0.35), blurRadius: 6)],
                 ),
                 child: Stack(
                   alignment: Alignment.center,
@@ -763,13 +682,8 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                       child: Container(
                         width: 20,
                         height: 14,
-                        decoration: BoxDecoration(
-                          color: snoutColor,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Center(
-                          child: CircleAvatar(radius: 2, backgroundColor: Colors.brown),
-                        ),
+                        decoration: BoxDecoration(color: snoutColor, borderRadius: BorderRadius.circular(8)),
+                        child: const Center(child: CircleAvatar(radius: 2, backgroundColor: Colors.brown)),
                       ),
                     ),
                   ],
@@ -790,9 +704,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
           decoration: BoxDecoration(
             color: bookColor,
             borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(color: bookColor.withOpacity(0.35), blurRadius: 6, offset: const Offset(0, 3)),
-            ],
+            boxShadow: [BoxShadow(color: bookColor.withOpacity(0.35), blurRadius: 6, offset: const Offset(0, 3))],
           ),
           child: Row(
             children: [
@@ -834,9 +746,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
           decoration: BoxDecoration(
             color: shirtColor,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(color: shirtColor.withOpacity(0.35), blurRadius: 6, offset: const Offset(0, 3)),
-            ],
+            boxShadow: [BoxShadow(color: shirtColor.withOpacity(0.35), blurRadius: 6, offset: const Offset(0, 3))],
           ),
           child: Stack(
             alignment: Alignment.topCenter,
@@ -854,9 +764,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
                 ),
               ),
               // Folded sleeves lines & center emblem
-              Center(
-                child: Icon(Icons.checkroom_rounded, color: Colors.white.withOpacity(0.85), size: 28),
-              ),
+              Center(child: Icon(Icons.checkroom_rounded, color: Colors.white.withOpacity(0.85), size: 28)),
             ],
           ),
         );
@@ -870,11 +778,7 @@ class _ToyChestCleanupGameState extends State<ToyChestCleanupGame> {
         const SizedBox(height: 3),
         Text(
           _isUrdu ? item.titleUr : item.titleEn,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.textPrimary,
-          ),
+          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
         ),
       ],
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
@@ -156,6 +157,7 @@ class _ShadowMatchGameState extends State<ShadowMatchGame> {
   }
 
   Future<void> _speakInstruction() async {
+    if (!mounted) return;
     final text = _isUrdu
         ? 'چیزوں کو ان کے کالے سائے سے ملائیں!'
         : 'Drag or tap each item to match its dark shadow!';
@@ -182,6 +184,7 @@ class _ShadowMatchGameState extends State<ShadowMatchGame> {
       }
     } else {
       HapticFeedback.lightImpact();
+      ActivityResult.miss();
       setState(() {
         _wobbleId = source.id;
       });
@@ -199,38 +202,19 @@ class _ShadowMatchGameState extends State<ShadowMatchGame> {
   }
 
   Future<void> _triggerCompletion() async {
-    await Future.delayed(const Duration(milliseconds: 500));
+    await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-
-    HapticFeedback.heavyImpact();
-    setState(() {
-      _isCompleted = true;
-    });
-
-
-
-    final cheer = _isUrdu
-        ? 'بہت شاندار! تمام سائے رنگین ہو گئے!'
-        : 'All shadows matched and brought to life in vibrant color!';
-    await TtsService.instance.speak(cheer, langCode: _isUrdu ? 'ur' : 'en');
-  }
-
-  void _onContinueRound() {
-    if (_currentRound < _allRounds.length - 1) {
-      setState(() {
-        _currentRound++;
-        _matchedIds.clear();
-        _selectedSourceId = null;
-        _wobbleId = null;
-        _isCompleted = false;
-      });
-      final prompt = _isUrdu
-          ? 'راؤنڈ ${_currentRound + 1}! نئے سائے تلاش کریں!'
-          : 'Round ${_currentRound + 1}! Find the matching dark shadows!';
-      TtsService.instance.speak(prompt, langCode: _isUrdu ? 'ur' : 'en');
-    } else {
-      Navigator.of(context).pop(true);
+    if (_currentRound == _allRounds.length - 1) {
+      HapticFeedback.mediumImpact();
+      return setState(() => _isCompleted = true);
     }
+    setState(() {
+      _currentRound++;
+      _matchedIds.clear();
+      _selectedSourceId = null;
+      _wobbleId = null;
+    });
+    TtsService.instance.speak(_isUrdu ? 'بہت خوب! اب نئے سائے تلاش کریں۔' : 'Well done! Now find the next shadows.', langCode: _isUrdu ? 'ur' : 'en');
   }
 
   @override
@@ -300,62 +284,19 @@ class _ShadowMatchGameState extends State<ShadowMatchGame> {
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'سائے ملانے کا مشن' : 'Shadow Match Puzzle',
-              starsEarned: 50,
-              onContinue: _onContinueRound,
+              onContinue: () => Navigator.of(context).pop(true),
             ),
         ],
       ),
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('shadow_match_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFA855F7).withOpacity(0.18),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.contrast_rounded, color: Color(0xFFA855F7), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'سائے ملائیں' : 'Shadow Match',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.volume_up_rounded, color: Color(0xFFA855F7)),
-            onPressed: _speakInstruction,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildHeader() => GameHeader(
+        title: _isUrdu ? 'سائے ملائیں' : 'Shadow Match',
+        icon: Icons.contrast_rounded,
+        color: const Color(0xFFA855F7),
+        onSpeak: _speakInstruction,
+      );
 
   Widget _buildScoreBadge() {
     return Container(
@@ -523,7 +464,7 @@ class _ShadowMatchGameState extends State<ShadowMatchGame> {
         children: [
           Expanded(
             child: Center(
-              child: _buildItemCartoonGraphic(item.id, isShadow: false),
+              child: _picture(item.id),
             ),
           ),
           const SizedBox(height: 2),
@@ -566,7 +507,7 @@ class _ShadowMatchGameState extends State<ShadowMatchGame> {
           children: [
             Expanded(
               child: Center(
-                child: _buildItemCartoonGraphic(item.id, isShadow: false, isMatched: true),
+                child: _picture(item.id),
               ),
             ),
             const SizedBox(height: 2),
@@ -591,7 +532,7 @@ class _ShadowMatchGameState extends State<ShadowMatchGame> {
       height: 94,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1B4B), // Midnight deep space
+        color: const Color(0xFFEAE0FB),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: const Color(0xFFA855F7).withOpacity(0.6), width: 2),
         boxShadow: [
@@ -603,375 +544,16 @@ class _ShadowMatchGameState extends State<ShadowMatchGame> {
         ],
       ),
       child: Center(
-        child: _buildItemCartoonGraphic(item.id, isShadow: true),
+        child: _picture(item.id, shadow: true),
       ),
     );
   }
 
-  Widget _buildItemCartoonGraphic(String id, {required bool isShadow, bool isMatched = false}) {
-    final shadowColor = const Color(0xFF0F172A);
+  static const _pictures = {'cup': '☕', 'shoe': '👟', 'banana': '🍌', 'car': '🚗', 'star': '⭐', 'butterfly': '🦋', 'airplane': '✈️', 'apple': '🍎', 'teddy': '🧸'};
 
-    switch (id) {
-      case 'cup':
-        return _buildCartoonCup(isShadow: isShadow, shadowColor: shadowColor);
-      case 'shoe':
-        return _buildCartoonShoe(isShadow: isShadow, shadowColor: shadowColor);
-      case 'banana':
-        return _buildCartoonBanana(isShadow: isShadow, shadowColor: shadowColor);
-      case 'car':
-        return _buildCartoonCar(isShadow: isShadow, shadowColor: shadowColor);
-      case 'star':
-        return _buildCartoonStar(isShadow: isShadow, shadowColor: shadowColor);
-      case 'butterfly':
-        return _buildCartoonButterfly(isShadow: isShadow, shadowColor: shadowColor);
-      case 'airplane':
-        return _buildCartoonAirplane(isShadow: isShadow, shadowColor: shadowColor);
-      case 'apple':
-        return _buildCartoonApple(isShadow: isShadow, shadowColor: shadowColor);
-      case 'teddy':
-        return _buildCartoonTeddy(isShadow: isShadow, shadowColor: shadowColor);
-      default:
-        return Icon(
-          Icons.help_outline,
-          color: isShadow ? shadowColor : Colors.purple,
-          size: 36,
-        );
-    }
-  }
-
-  // --- Cartoon Illustrators ---
-
-  Widget _buildCartoonCup({required bool isShadow, required Color shadowColor}) {
-    if (isShadow) {
-      return SizedBox(
-        width: 48,
-        height: 48,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Mug Body & Handle Silhouette
-            Positioned(
-              top: 14,
-              child: Container(
-                width: 32,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: shadowColor,
-                  borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(12),
-                    bottomRight: Radius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              right: 2,
-              top: 18,
-              child: Container(
-                width: 14,
-                height: 18,
-                decoration: BoxDecoration(
-                  border: Border.all(color: shadowColor, width: 4),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            // Rising Steam Silhouette
-            Positioned(
-              top: 2,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(width: 3, height: 8, color: shadowColor),
-                  const SizedBox(width: 4),
-                  Container(width: 3, height: 10, color: shadowColor),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return SizedBox(
-      width: 48,
-      height: 48,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Ceramic Red Mug Body
-          Positioned(
-            top: 14,
-            child: Container(
-              width: 32,
-              height: 28,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFFF87171), Color(0xFFEF4444)],
-                ),
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(12),
-                  bottomRight: Radius.circular(12),
-                ),
-              ),
-              child: const Center(
-                child: Icon(Icons.favorite_rounded, color: Colors.white, size: 12),
-              ),
-            ),
-          ),
-          // Mug Handle
-          Positioned(
-            right: 2,
-            top: 18,
-            child: Container(
-              width: 14,
-              height: 18,
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFEF4444), width: 3.5),
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-          ),
-          // Rising Steam
-          Positioned(
-            top: 2,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.waves_rounded, color: Colors.orange.withOpacity(0.7), size: 10),
-                const SizedBox(width: 2),
-                Icon(Icons.waves_rounded, color: Colors.orange.withOpacity(0.7), size: 12),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCartoonShoe({required bool isShadow, required Color shadowColor}) {
-    if (isShadow) {
-      return SizedBox(
-        width: 52,
-        height: 38,
-        child: Stack(
-          children: [
-            // Sneaker Body Silhouette
-            Positioned(
-              left: 6,
-              top: 4,
-              child: Container(
-                width: 34,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: shadowColor,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(14),
-                    topRight: Radius.circular(8),
-                  ),
-                ),
-              ),
-            ),
-            // Sneaker Toe & Sole
-            Positioned(
-              bottom: 2,
-              left: 2,
-              right: 2,
-              child: Container(
-                height: 12,
-                decoration: BoxDecoration(
-                  color: shadowColor,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return SizedBox(
-      width: 52,
-      height: 38,
-      child: Stack(
-        children: [
-          // Blue Sneaker Body
-          Positioned(
-            left: 8,
-            top: 4,
-            child: Container(
-              width: 32,
-              height: 20,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF60A5FA), Color(0xFF2563EB)],
-                ),
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(14),
-                  topRight: Radius.circular(8),
-                ),
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  width: 6,
-                  height: 14,
-                  margin: const EdgeInsets.only(left: 4),
-                  color: const Color(0xFFFEF08A), // Shoelaces
-                ),
-              ),
-            ),
-          ),
-          // White Rubber Sole & Toe Cap
-          Positioned(
-            bottom: 2,
-            left: 2,
-            right: 2,
-            child: Container(
-              height: 12,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 14,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFE2E8F0),
-                      borderRadius: BorderRadius.horizontal(left: Radius.circular(5)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCartoonBanana({required bool isShadow, required Color shadowColor}) {
-    if (isShadow) {
-      return SizedBox(
-        width: 48,
-        height: 48,
-        child: Center(
-          child: Transform.rotate(
-            angle: -0.4,
-            child: Container(
-              width: 40,
-              height: 22,
-              decoration: BoxDecoration(
-                color: shadowColor,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(18),
-                  bottomRight: Radius.circular(22),
-                  bottomLeft: Radius.circular(10),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return SizedBox(
-      width: 48,
-      height: 48,
-      child: Center(
-        child: Transform.rotate(
-          angle: -0.4,
-          child: Container(
-            width: 40,
-            height: 22,
-            decoration: const BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(-0.2, -0.4),
-                colors: [Color(0xFFFEF08A), Color(0xFFEAB308), Color(0xFFCA8A04)],
-              ),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(18),
-                bottomRight: Radius.circular(22),
-                bottomLeft: Radius.circular(10),
-              ),
-            ),
-            child: Stack(
-              children: [
-                // Brown Stem Tip
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  child: Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF78350F),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                // Glossy Streak
-                Positioned(
-                  left: 8,
-                  top: 4,
-                  child: Container(
-                    width: 20,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.6),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCartoonCar({required bool isShadow, required Color shadowColor}) {
-    if (isShadow) {
-      return Icon(Icons.directions_car_rounded, color: shadowColor, size: 40);
-    }
-    return const Icon(Icons.directions_car_rounded, color: Color(0xFF10B981), size: 40);
-  }
-
-  Widget _buildCartoonStar({required bool isShadow, required Color shadowColor}) {
-    if (isShadow) {
-      return Icon(Icons.star_rounded, color: shadowColor, size: 42);
-    }
-    return const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 42);
-  }
-
-  Widget _buildCartoonButterfly({required bool isShadow, required Color shadowColor}) {
-    if (isShadow) {
-      return Icon(Icons.flutter_dash_rounded, color: shadowColor, size: 40);
-    }
-    return const Icon(Icons.flutter_dash_rounded, color: Color(0xFF8B5CF6), size: 40);
-  }
-
-  Widget _buildCartoonAirplane({required bool isShadow, required Color shadowColor}) {
-    if (isShadow) {
-      return Icon(Icons.airplanemode_active_rounded, color: shadowColor, size: 40);
-    }
-    return const Icon(Icons.airplanemode_active_rounded, color: Color(0xFF0284C7), size: 40);
-  }
-
-  Widget _buildCartoonApple({required bool isShadow, required Color shadowColor}) {
-    if (isShadow) {
-      return Icon(Icons.apple_rounded, color: shadowColor, size: 40);
-    }
-    return const Icon(Icons.apple_rounded, color: Color(0xFFDC2626), size: 40);
-  }
-
-  Widget _buildCartoonTeddy({required bool isShadow, required Color shadowColor}) {
-    if (isShadow) {
-      return Icon(Icons.pets_rounded, color: shadowColor, size: 38);
-    }
-    return const Icon(Icons.pets_rounded, color: Color(0xFFD97706), size: 38);
+  /// The shadow is the picture itself in one colour, so the outlines always match.
+  Widget _picture(String id, {bool shadow = false}) {
+    final picture = Text(_pictures[id]!, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 42, height: 1.2));
+    return shadow ? ColorFiltered(colorFilter: const ColorFilter.mode(Color(0xFF3B2A5C), BlendMode.srcIn), child: picture) : picture;
   }
 }

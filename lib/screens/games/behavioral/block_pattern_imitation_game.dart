@@ -10,11 +10,7 @@ class _BlockPatternRound {
   final String titleUr;
   final List<Color?> targetGrid; // 4 cells in a 2x2 grid
 
-  const _BlockPatternRound({
-    required this.titleEn,
-    required this.titleUr,
-    required this.targetGrid,
-  });
+  const _BlockPatternRound({required this.titleEn, required this.titleUr, required this.targetGrid});
 }
 
 /// Imitation Skills Game (Maurice p. 105 "Imitates Block Patterns" + Action-Sound Sequences).
@@ -39,33 +35,47 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
   static const Color _pink = Color(0xFFEC4899);
 
   static const List<_BlockPatternRound> _blockRounds = [
+    _BlockPatternRound(titleEn: 'Copy 1 block', titleUr: '۱ بلاک کی نقل کریں', targetGrid: [_blue, null, null, null]),
     _BlockPatternRound(
-      titleEn: '1-Block Placement: "Build this!"',
-      titleUr: '۱ بلاک رکھیں: "یہ بنائیں!"',
-      targetGrid: [_blue, null, null, null],
-    ),
-    _BlockPatternRound(
-      titleEn: '2-Block Tower: "Build this!"',
-      titleUr: '۲ بلاکس کی ترتیب: "یہ بنائیں!"',
+      titleEn: 'Copy 2 blocks',
+      titleUr: '۲ بلاکس کی نقل کریں',
       targetGrid: [_amber, null, _blue, null],
     ),
     _BlockPatternRound(
-      titleEn: '3-Block Corner: "Build this!"',
-      titleUr: '۳ بلاکس کا ڈیزائن: "یہ بنائیں!"',
+      titleEn: 'Copy 3 blocks',
+      titleUr: '۳ بلاکس کی نقل کریں',
       targetGrid: [_green, _pink, _blue, null],
     ),
     _BlockPatternRound(
-      titleEn: '4-Block Mosaic: "Build this!"',
-      titleUr: '۴ بلاکس کا مکمل ڈیزائن!',
+      titleEn: 'Copy 4 blocks',
+      titleUr: '۴ بلاکس کی نقل کریں',
       targetGrid: [_blue, _amber, _green, _pink],
     ),
   ];
 
   // Action-sound imitation finale
   static const List<Map<String, dynamic>> _actionSounds = [
-    {'id': 'clap', 'en': 'Clap! (Clap-Clap)', 'ur': 'تالی بجائیں!', 'icon': Icons.front_hand_rounded, 'color': Color(0xFFF59E0B)},
-    {'id': 'stomp', 'en': 'Stomp! (Boom-Boom)', 'ur': 'پاؤں ماریں! (دھم)', 'icon': Icons.directions_walk_rounded, 'color': Color(0xFF2563EB)},
-    {'id': 'wave', 'en': 'Wave! (Hello!)', 'ur': 'ہاتھ ہلائیں! (ہیلو)', 'icon': Icons.waving_hand_rounded, 'color': Color(0xFF10B981)},
+    {
+      'id': 'clap',
+      'en': 'Clap! (Clap-Clap)',
+      'ur': 'تالی بجائیں!',
+      'icon': Icons.front_hand_rounded,
+      'color': Color(0xFFF59E0B),
+    },
+    {
+      'id': 'stomp',
+      'en': 'Stomp! (Boom-Boom)',
+      'ur': 'پاؤں ماریں! (دھم)',
+      'icon': Icons.directions_walk_rounded,
+      'color': Color(0xFF2563EB),
+    },
+    {
+      'id': 'wave',
+      'en': 'Wave! (Hello!)',
+      'ur': 'ہاتھ ہلائیں! (ہیلو)',
+      'icon': Icons.waving_hand_rounded,
+      'color': Color(0xFF10B981),
+    },
   ];
 
   int _stageIndex = 0; // 0..3 = block rounds, 4 = action-sound imitation
@@ -83,12 +93,10 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
   }
 
   Future<void> _speakPrompt() async {
+    if (!mounted) return;
     if (_stageIndex < _blockRounds.length) {
       final r = _blockRounds[_stageIndex];
-      await TtsService.instance.speak(
-        _isUrdu ? r.titleUr : r.titleEn,
-        langCode: _isUrdu ? 'ur' : 'en',
-      );
+      await TtsService.instance.speak(_isUrdu ? r.titleUr : r.titleEn, langCode: _isUrdu ? 'ur' : 'en');
     } else {
       await TtsService.instance.speak(
         _isUrdu
@@ -106,6 +114,7 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
 
     if (expectedColor == null) {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       setState(() {
         _gentleHint = _isUrdu ? 'یہ خانہ خالی رہنے دیں!' : 'Leave this empty square blank!';
       });
@@ -121,6 +130,7 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
       _checkBlockRoundComplete();
     } else {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       setState(() {
         _selectedBrush = expectedColor;
         _gentleHint = _isUrdu
@@ -158,10 +168,7 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
     if (id == expectedId) {
       HapticFeedback.mediumImpact();
       final item = _actionSounds[_echoedActions.length];
-      TtsService.instance.speak(
-        _isUrdu ? item['ur'] as String : item['en'] as String,
-        langCode: _isUrdu ? 'ur' : 'en',
-      );
+      TtsService.instance.speak(_isUrdu ? item['ur'] as String : item['en'] as String, langCode: _isUrdu ? 'ur' : 'en');
       setState(() {
         _echoedActions.add(id);
         _gentleHint = null;
@@ -171,16 +178,16 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
       }
     } else {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       final nextItem = _actionSounds[_echoedActions.length];
       setState(() {
-        _gentleHint = _isUrdu
-            ? 'اگلی حرکت: ${nextItem['ur']}'
-            : 'Next imitation: ${nextItem['en']}';
+        _gentleHint = _isUrdu ? 'اگلی حرکت: ${nextItem['ur']}' : 'Next imitation: ${nextItem['en']}';
       });
     }
   }
 
   Future<void> _completeGame() async {
+    if (!mounted) return;
     setState(() => _isCompleted = true);
   }
 
@@ -190,7 +197,7 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
 
     return CurriculumGameScaffold(
       title: _isUrdu ? 'بلاکس اور حرکات کی نقل' : 'Copy the Block Builder',
-      categoryLabel: _isUrdu ? 'دیکھیں اور نقل کریں • رویہ کی مہارت' : 'Look & Copy • Imitation Skills',
+      categoryLabel: _isUrdu ? 'دیکھیں اور نقل کریں' : 'Look & Copy',
       currentRound: _stageIndex + 1,
       totalRounds: totalStages,
       accentColor: const Color(0xFF0EA5E9),
@@ -203,7 +210,9 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
       onContinue: () => Navigator.of(context).pop(true),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(18),
-        child: _stageIndex < _blockRounds.length ? _buildBlockStage(_blockRounds[_stageIndex]) : _buildActionSoundStage(),
+        child: _stageIndex < _blockRounds.length
+            ? _buildBlockStage(_blockRounds[_stageIndex])
+            : _buildActionSoundStage(),
       ),
     );
   }
@@ -229,33 +238,40 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  // Model Grid
-                  Column(
-                    children: [
-                      Text(
-                        _isUrdu ? 'ماڈل' : 'Model',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textSecondary),
-                      ),
-                      const SizedBox(height: 8),
-                      _buildGrid(round.targetGrid, interactive: false),
-                    ],
-                  ),
-                  const Icon(Icons.arrow_forward_rounded, color: Color(0xFF0EA5E9), size: 32),
-                  // Child Grid
-                  Column(
-                    children: [
-                      Text(
-                        _isUrdu ? 'آپ بنائیں' : 'Your Build',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0284C7)),
-                      ),
-                      const SizedBox(height: 8),
-                      _buildGrid(_childGrid, interactive: true),
-                    ],
-                  ),
-                ],
+              FitWidth(
+                330,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    // Model Grid
+                    Column(
+                      children: [
+                        Text(
+                          _isUrdu ? 'ماڈل' : 'Model',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        _buildGrid(round.targetGrid, interactive: false),
+                      ],
+                    ),
+                    const Icon(Icons.arrow_forward_rounded, color: Color(0xFF0EA5E9), size: 32),
+                    // Child Grid
+                    Column(
+                      children: [
+                        Text(
+                          _isUrdu ? 'آپ بنائیں' : 'Your Build',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0284C7)),
+                        ),
+                        const SizedBox(height: 8),
+                        _buildGrid(_childGrid, interactive: true),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -266,34 +282,37 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
         ),
         const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: palette.asMap().entries.map((entry) {
-            final color = entry.value;
-            final isSelected = _selectedBrush == color;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: GestureDetector(
-                key: Key('block_color_${entry.key}'),
-                onTap: () => setState(() => _selectedBrush = color),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isSelected ? const Color(0xFF0F172A) : Colors.white,
-                      width: isSelected ? 4 : 2,
+        FitWidth(
+          300,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: palette.asMap().entries.map((entry) {
+              final color = entry.value;
+              final isSelected = _selectedBrush == color;
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: GestureDetector(
+                  key: Key('block_color_${entry.key}'),
+                  onTap: () => setState(() => _selectedBrush = color),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isSelected ? const Color(0xFF0F172A) : Colors.white,
+                        width: isSelected ? 4 : 2,
+                      ),
+                      boxShadow: AppTheme.softCardShadow,
                     ),
-                    boxShadow: AppTheme.softCardShadow,
+                    child: isSelected ? const Icon(Icons.check_rounded, color: Colors.white) : null,
                   ),
-                  child: isSelected ? const Icon(Icons.check_rounded, color: Colors.white) : null,
                 ),
-              ),
-            );
-          }).toList(),
+              );
+            }).toList(),
+          ),
         ),
       ],
     );
@@ -327,9 +346,7 @@ class _BlockPatternImitationGameState extends State<BlockPatternImitationGame> {
               decoration: BoxDecoration(
                 color: color ?? Colors.white,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: color != null ? Colors.black12 : const Color(0xFFCBD5E1),
-                ),
+                border: Border.all(color: color != null ? Colors.black12 : const Color(0xFFCBD5E1)),
               ),
             ),
           );

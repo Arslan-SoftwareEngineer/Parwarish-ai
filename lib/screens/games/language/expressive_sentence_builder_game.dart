@@ -59,7 +59,7 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
   static const List<_SentenceRound> _rounds = [
     // 1. Mand Requesting in a sentence (Maurice p. 91)
     _SentenceRound(
-      skillTagEn: 'Request in a Sentence',
+      skillTagEn: 'Ask for it',
       skillTagUr: 'جملے میں مانگنا',
       questionEn: 'What do you want?',
       questionUr: 'آپ کو کیا چاہیے؟',
@@ -74,7 +74,7 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
     ),
     // 2. Simple Sentence "I see a..."
     _SentenceRound(
-      skillTagEn: 'Simple Sentence',
+      skillTagEn: 'Say what you see',
       skillTagUr: 'آسان جملہ',
       questionEn: 'Tell me what you see!',
       questionUr: 'بتائیں آپ کیا دیکھ رہے ہیں!',
@@ -89,7 +89,7 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
     ),
     // 3. Object Function (Maurice p. 87)
     _SentenceRound(
-      skillTagEn: 'Label Object Function',
+      skillTagEn: 'What is it for?',
       skillTagUr: 'چیز کا کام بتائیں',
       questionEn: 'What do you do with a pencil?',
       questionUr: 'آپ پنسل سے کیا کرتے ہیں؟',
@@ -104,7 +104,7 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
     ),
     // 4. Pronouns & Verb Tense
     _SentenceRound(
-      skillTagEn: 'Pronoun & Action',
+      skillTagEn: 'What is she doing?',
       skillTagUr: 'ضمیر اور عمل',
       questionEn: 'What is she doing right now?',
       questionUr: 'وہ ابھی کیا کر رہی ہے؟',
@@ -119,7 +119,7 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
     ),
     // 5. "I don't know" discrimination (Intermediate #14 / Advanced #1)
     _SentenceRound(
-      skillTagEn: 'Unknown Object Honesty',
+      skillTagEn: 'It is okay not to know',
       skillTagUr: 'انجان چیز پر ایمانداری',
       questionEn: 'What is this mystery space gadget called?',
       questionUr: 'اس انجان خلائی آلے کا نام کیا ہے؟',
@@ -142,6 +142,7 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
   }
 
   Future<void> _speakQuestion() async {
+    if (!mounted) return;
     if (_roundIndex >= _rounds.length) return;
     final r = _rounds[_roundIndex];
     await TtsService.instance.speak(
@@ -185,6 +186,7 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
       }
     } else {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       setState(() {
         _gentleHint = _isUrdu ? r.hintUr : r.hintEn;
       });
@@ -196,6 +198,7 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
   }
 
   Future<void> _completeGame() async {
+    if (!mounted) return;
     setState(() => _isCompleted = true);
   }
 
@@ -207,7 +210,7 @@ class _ExpressiveSentenceBuilderGameState extends State<ExpressiveSentenceBuilde
 
     return CurriculumGameScaffold(
       title: _isUrdu ? 'جملے بنائیں اور بولیں' : 'Sentence & Request Studio',
-      categoryLabel: _isUrdu ? 'بولیں اور جملے بنائیں • زبان' : 'Talk & Build Words • Expressive Language',
+      categoryLabel: _isUrdu ? 'بولیں اور جملے بنائیں' : 'Talk & Build Words',
       currentRound: _roundIndex + 1,
       totalRounds: _rounds.length,
       accentColor: const Color(0xFF7C3AED),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
@@ -37,11 +38,7 @@ class BuildVehicleGame extends StatefulWidget {
   final String? childId;
   final bool? isUrdu;
 
-  const BuildVehicleGame({
-    super.key,
-    this.childId,
-    this.isUrdu,
-  });
+  const BuildVehicleGame({super.key, this.childId, this.isUrdu});
 
   @override
   State<BuildVehicleGame> createState() => _BuildVehicleGameState();
@@ -99,15 +96,10 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
     super.initState();
     _isUrdu = widget.isUrdu ?? LocalizationService.instance.isUrdu;
 
-    _driveController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    );
+    _driveController = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
 
-    _idleController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    )..repeat(reverse: true);
+    _idleController = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))
+      ..repeat(reverse: true);
     _speakInstruction();
   }
 
@@ -119,6 +111,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
   }
 
   Future<void> _speakInstruction() async {
+    if (!mounted) return;
     final text = _isUrdu
         ? 'گاڑی کے حصوں کو بلیو پرنٹ پر لگائیں اور مکمل کریں!'
         : 'Snap the vehicle parts onto the blueprint to build your car!';
@@ -147,7 +140,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
     if (!mounted) return;
 
     // Headlights on
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     setState(() {
       _headlightsOn = true;
     });
@@ -170,8 +163,6 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
     setState(() {
       _isCompleted = true;
     });
-
-
   }
 
   @override
@@ -187,16 +178,10 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFF0F172A),
-                    Color(0xFF1E293B),
-                    Color(0xFF0F2A4A),
-                  ],
+                  colors: [Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF0F2A4A)],
                 ),
               ),
-              child: CustomPaint(
-                painter: _BlueprintGridPainter(),
-              ),
+              child: CustomPaint(painter: _BlueprintGridPainter()),
             ),
           ),
 
@@ -209,11 +194,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                 const SizedBox(height: 12),
 
                 // Blueprint Target Station
-                Expanded(
-                  child: Center(
-                    child: _buildBlueprintVehicleStation(),
-                  ),
-                ),
+                Expanded(child: Center(child: _buildBlueprintVehicleStation())),
 
                 // Bottom Parts Tray
                 _buildPartsTray(),
@@ -226,7 +207,6 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'گاڑی بنانے کا مشن' : 'Vehicle Assembly Mission',
-              starsEarned: 50,
               onContinue: () => Navigator.of(context).pop(true),
             ),
         ],
@@ -234,55 +214,13 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('build_vehicle_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: Colors.white),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.4), width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0284C7).withOpacity(0.25),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.build_rounded, color: Color(0xFF38BDF8), size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'گاڑی بنائیں' : 'Build Vehicle',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.volume_up_rounded, color: Color(0xFF38BDF8)),
-            onPressed: _speakInstruction,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildHeader() => GameHeader(
+    title: _isUrdu ? 'گاڑی بنائیں' : 'Build Vehicle',
+    icon: Icons.build_rounded,
+    color: const Color(0xFF38BDF8),
+    dark: true,
+    onSpeak: _speakInstruction,
+  );
 
   Widget _buildAssemblyProgressBadge() {
     return Container(
@@ -297,14 +235,10 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
         children: [
           const Icon(Icons.precision_manufacturing_rounded, color: Color(0xFF38BDF8), size: 20),
           const SizedBox(width: 8),
-          Text(
-            _isUrdu
-                ? 'جڑے ہوئے پرزے: ${_assembledParts.length}/3'
-                : 'Parts Assembled: ${_assembledParts.length}/3',
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+          Flexible(
+            child: Text(
+              _isUrdu ? 'جڑے ہوئے پرزے: ${_assembledParts.length}/3' : 'Parts Assembled: ${_assembledParts.length}/3',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
             ),
           ),
         ],
@@ -334,10 +268,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
               decoration: BoxDecoration(
                 color: const Color(0xFF0B1E38).withOpacity(0.75),
                 borderRadius: BorderRadius.circular(32),
-                border: Border.all(
-                  color: const Color(0xFF38BDF8).withOpacity(0.6),
-                  width: 2.0,
-                ),
+                border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.6), width: 2.0),
                 boxShadow: [
                   BoxShadow(
                     color: const Color(0xFF0284C7).withOpacity(0.2),
@@ -370,8 +301,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                   ),
 
                   // Animated Exhaust Smoke Clouds (when engine is alive)
-                  if (_headlightsOn)
-                    ..._buildExhaustPuffs(),
+                  if (_headlightsOn) ..._buildExhaustPuffs(),
 
                   // Car Body Group with suspension idle bounce
                   Transform.translate(
@@ -461,12 +391,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white.withOpacity(0.65),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.white.withOpacity(0.4),
-                  blurRadius: 8,
-                ),
-              ],
+              boxShadow: [BoxShadow(color: Colors.white.withOpacity(0.4), blurRadius: 8)],
             ),
           ),
         ),
@@ -479,10 +404,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
           child: Container(
             width: 10 + (puffProgress * 10),
             height: 10 + (puffProgress * 10),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFFBAE6FD).withOpacity(0.6),
-            ),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFBAE6FD).withOpacity(0.6)),
           ),
         ),
       ),
@@ -505,26 +427,15 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
               height: 20,
               decoration: BoxDecoration(
                 color: const Color(0xFF1D4ED8),
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(8),
-                  topRight: Radius.circular(4),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
-                    blurRadius: 4,
-                  ),
-                ],
+                borderRadius: const BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(4)),
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 4)],
               ),
               child: Align(
                 alignment: Alignment.topCenter,
                 child: Container(
                   width: 24,
                   height: 5,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF60A5FA),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+                  decoration: BoxDecoration(color: const Color(0xFF60A5FA), borderRadius: BorderRadius.circular(2)),
                 ),
               ),
             ),
@@ -541,11 +452,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                 gradient: const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFF60A5FA),
-                    Color(0xFF2563EB),
-                    Color(0xFF1D4ED8),
-                  ],
+                  colors: [Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF1D4ED8)],
                 ),
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(16),
@@ -569,12 +476,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                     top: 16,
                     left: 0,
                     right: 0,
-                    child: Container(
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                      ),
-                    ),
+                    child: Container(height: 8, decoration: const BoxDecoration(color: Colors.white)),
                   ),
                   // Chrome Front Grille
                   Positioned(
@@ -583,10 +485,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                     bottom: 12,
                     child: Container(
                       width: 8,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                      decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(4)),
                     ),
                   ),
                   // Headlight Glass Lens
@@ -596,10 +495,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                     child: Container(
                       width: 14,
                       height: 14,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Color(0xFFFEF08A),
-                      ),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFEF08A)),
                     ),
                   ),
                 ],
@@ -645,23 +541,12 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF7DD3FC),
-            Color(0xFF38BDF8),
-            Color(0xFF0284C7),
-          ],
+          colors: [Color(0xFF7DD3FC), Color(0xFF38BDF8), Color(0xFF0284C7)],
         ),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(28),
-          topRight: Radius.circular(32),
-        ),
+        borderRadius: const BorderRadius.only(topLeft: Radius.circular(28), topRight: Radius.circular(32)),
         border: Border.all(color: Colors.white, width: 2.5),
         boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0284C7).withOpacity(0.35),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
+          BoxShadow(color: const Color(0xFF0284C7).withOpacity(0.35), blurRadius: 8, offset: const Offset(0, 3)),
         ],
       ),
       child: Stack(
@@ -673,10 +558,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
             right: 20,
             child: Container(
               height: 5,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.6),
-                borderRadius: BorderRadius.circular(3),
-              ),
+              decoration: BoxDecoration(color: Colors.white.withOpacity(0.6), borderRadius: BorderRadius.circular(3)),
             ),
           ),
 
@@ -717,11 +599,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                       border: Border.all(color: Colors.white, width: 1.5),
                     ),
                     child: Center(
-                      child: Icon(
-                        Icons.visibility_rounded,
-                        color: const Color(0xFF0284C7).withOpacity(0.6),
-                        size: 18,
-                      ),
+                      child: Icon(Icons.visibility_rounded, color: const Color(0xFF0284C7).withOpacity(0.6), size: 18),
                     ),
                   ),
                 ),
@@ -757,13 +635,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
         shape: BoxShape.circle,
         color: const Color(0xFF1E293B),
         border: Border.all(color: const Color(0xFF475569), width: 3),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.4),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 6, offset: const Offset(0, 3))],
       ),
       child: Center(
         // Outer Rubber Tread Ribs
@@ -784,20 +656,9 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                 height: 22,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Color(0xFFF1F5F9),
-                      Color(0xFF94A3B8),
-                    ],
-                  ),
+                  gradient: RadialGradient(colors: [Color(0xFFF1F5F9), Color(0xFF94A3B8)]),
                 ),
-                child: const Center(
-                  child: Icon(
-                    Icons.stars_rounded,
-                    color: Color(0xFF334155),
-                    size: 16,
-                  ),
-                ),
+                child: const Center(child: Icon(Icons.stars_rounded, color: Color(0xFF334155), size: 16)),
               ),
             ),
           ),
@@ -814,24 +675,14 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
         color: const Color(0xFF1E293B),
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.3), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 12, offset: const Offset(0, 4))],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             _isUrdu ? 'پرزوں کو گھسیٹیں یا چھو کر جوڑیں' : 'Drag or tap parts to snap into the blueprint',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withOpacity(0.7),
-            ),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white.withOpacity(0.7)),
           ),
           const SizedBox(height: 12),
           Row(
@@ -846,15 +697,8 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                   child: Center(
                     child: Container(
                       padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppTheme.mintGreen.withOpacity(0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.check_rounded,
-                        color: AppTheme.mintGreen,
-                        size: 28,
-                      ),
+                      decoration: BoxDecoration(color: AppTheme.mintGreen.withOpacity(0.15), shape: BoxShape.circle),
+                      child: const Icon(Icons.check_rounded, color: AppTheme.mintGreen, size: 28),
                     ),
                   ),
                 );
@@ -867,19 +711,10 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
                 data: piece,
                 feedback: Material(
                   color: Colors.transparent,
-                  child: Transform.scale(
-                    scale: 1.15,
-                    child: card,
-                  ),
+                  child: Transform.scale(scale: 1.15, child: card),
                 ),
-                childWhenDragging: Opacity(
-                  opacity: 0.25,
-                  child: card,
-                ),
-                child: GestureDetector(
-                  onTap: () => _snapPiece(piece),
-                  child: card,
-                ),
+                childWhenDragging: Opacity(opacity: 0.25, child: card),
+                child: GestureDetector(onTap: () => _snapPiece(piece), child: card),
               );
             }).toList(),
           ),
@@ -898,38 +733,24 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFF38BDF8).withOpacity(0.5), width: 1.5),
         boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0284C7).withOpacity(0.2),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
+          BoxShadow(color: const Color(0xFF0284C7).withOpacity(0.2), blurRadius: 8, offset: const Offset(0, 3)),
         ],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Expanded(
-            child: Center(
-              child: _buildTrayPieceCartoonGraphic(piece.type),
-            ),
-          ),
+          Expanded(child: Center(child: _buildTrayPieceCartoonGraphic(piece.type))),
           const SizedBox(height: 2),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              _isUrdu ? piece.titleUr : piece.titleEn,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 9,
+            decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: BorderRadius.circular(8)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _isUrdu ? piece.titleUr : piece.titleEn,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -944,9 +765,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
           width: 54,
           height: 24,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF60A5FA), Color(0xFF2563EB)],
-            ),
+            gradient: const LinearGradient(colors: [Color(0xFF60A5FA), Color(0xFF2563EB)]),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: Colors.white, width: 1.5),
           ),
@@ -954,10 +773,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
             child: Container(
               width: 36,
               height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(2),
-              ),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2)),
             ),
           ),
         );
@@ -974,21 +790,14 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
             child: Container(
               width: 24,
               height: 14,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE0F2FE),
-                borderRadius: BorderRadius.circular(4),
-              ),
+              decoration: BoxDecoration(color: const Color(0xFFE0F2FE), borderRadius: BorderRadius.circular(4)),
             ),
           ),
         );
       case VehiclePartType.wheels:
         return Row(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildMiniTrayWheel(),
-            const SizedBox(width: 4),
-            _buildMiniTrayWheel(),
-          ],
+          children: [_buildMiniTrayWheel(), const SizedBox(width: 4), _buildMiniTrayWheel()],
         );
     }
   }
@@ -1006,10 +815,7 @@ class _BuildVehicleGameState extends State<BuildVehicleGame> with TickerProvider
         child: Container(
           width: 8,
           height: 8,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: Color(0xFFF1F5F9),
-          ),
+          decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF1F5F9)),
         ),
       ),
     );
@@ -1051,10 +857,7 @@ class _VehicleSilhouettePainter extends CustomPainter {
     // Chassis Box Outline
     if (!assembledParts.contains(VehiclePartType.chassis)) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(20, 100, 220, 60),
-          const Radius.circular(16),
-        ),
+        RRect.fromRectAndRadius(const Rect.fromLTWH(20, 100, 220, 60), const Radius.circular(16)),
         dashPaint,
       );
     }
@@ -1062,10 +865,7 @@ class _VehicleSilhouettePainter extends CustomPainter {
     // Cabin Box Outline
     if (!assembledParts.contains(VehiclePartType.cabin)) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(65, 40, 130, 65),
-          const Radius.circular(20),
-        ),
+        RRect.fromRectAndRadius(const Rect.fromLTWH(65, 40, 130, 65), const Radius.circular(20)),
         dashPaint,
       );
     }

@@ -62,6 +62,7 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
   String? _gentleHint;
   String? _highlightedId;
   bool _isCompleted = false;
+  final _mix = ChoiceMixer();
 
   static const List<_ReceptivePrompt> _rounds = [
     // 1. Rooms
@@ -81,7 +82,7 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
     ),
     // 2. Object Function (Maurice p. 87)
     _ReceptivePrompt(
-      badgeEn: 'Object Function',
+      badgeEn: 'What is it for?',
       badgeUr: 'چیزوں کا استعمال',
       promptEn: 'What do you use to cut paper safely?',
       promptUr: 'کاغذ کاٹنے کے لیے ہم کیا استعمال کرتے ہیں؟',
@@ -96,7 +97,7 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
     ),
     // 3. Community Helpers
     _ReceptivePrompt(
-      badgeEn: 'Community Helpers',
+      badgeEn: 'People who help',
       badgeUr: 'معاشرے کے مددگار',
       promptEn: 'Who helps us when we feel sick and checks our heartbeat?',
       promptUr: 'جب طبیعت ٹھیک نہ ہو تو کون ہماری مدد کرتا ہے؟',
@@ -111,7 +112,7 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
     ),
     // 4. Prepositions
     _ReceptivePrompt(
-      badgeEn: 'Prepositions',
+      badgeEn: 'Where is it?',
       badgeUr: 'مکانی الفاظ',
       promptEn: 'Find the ball that is UNDER the box!',
       promptUr: 'وہ گیند ڈھونڈیں جو ڈبے کے نیچے ہے!',
@@ -126,7 +127,7 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
     ),
     // 5. Exclusion / What does not belong (Advanced Receptive #7)
     _ReceptivePrompt(
-      badgeEn: 'Does Not Belong',
+      badgeEn: 'Which one is different?',
       badgeUr: 'الگ چیز پہچانیں',
       promptEn: 'Three are fruits to eat. Which one does NOT belong?',
       promptUr: 'ان میں سے کون سی چیز پھل نہیں ہے؟',
@@ -164,6 +165,7 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
   }
 
   Future<void> _speakCurrentPrompt() async {
+    if (!mounted) return;
     if (_roundIndex >= _rounds.length) return;
     final r = _rounds[_roundIndex];
     await TtsService.instance.speak(
@@ -196,6 +198,7 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
       });
     } else {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       setState(() {
         _gentleHint = _isUrdu ? current.hintUr : current.hintEn;
         _highlightedId = current.correctId;
@@ -208,6 +211,7 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
   }
 
   Future<void> _completeGame() async {
+    if (!mounted) return;
     setState(() => _isCompleted = true);
   }
 
@@ -217,7 +221,7 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
 
     return CurriculumGameScaffold(
       title: _isUrdu ? 'کمرے، مددگار اور الفاظ' : 'Room & Helper Finder',
-      categoryLabel: _isUrdu ? 'سنیں اور ڈھونڈیں • زبان' : 'Listen & Find • Receptive Language',
+      categoryLabel: _isUrdu ? 'سنیں اور ڈھونڈیں' : 'Listen & Find',
       currentRound: _roundIndex + 1,
       totalRounds: _rounds.length,
       accentColor: const Color(0xFF2563EB),
@@ -272,7 +276,7 @@ class _ReceptiveExplorerGameState extends State<ReceptiveExplorerGame> {
               ),
             ),
             const SizedBox(height: 22),
-            ...current.options.map((option) {
+            ..._mix(_roundIndex, current.options).map((option) {
               final isPrompted = _highlightedId == option.id;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 14),

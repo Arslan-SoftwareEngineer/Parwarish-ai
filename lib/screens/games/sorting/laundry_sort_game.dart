@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
@@ -14,7 +15,6 @@ class LaundryItem {
   final LaundryType type;
   final String titleEn;
   final String titleUr;
-  final IconData icon;
   final Color primaryColor;
   final Color secondaryColor;
 
@@ -23,7 +23,6 @@ class LaundryItem {
     required this.type,
     required this.titleEn,
     required this.titleUr,
-    required this.icon,
     required this.primaryColor,
     required this.secondaryColor,
   });
@@ -33,11 +32,7 @@ class LaundrySortGame extends StatefulWidget {
   final String? childId;
   final bool? isUrdu;
 
-  const LaundrySortGame({
-    super.key,
-    this.childId,
-    this.isUrdu,
-  });
+  const LaundrySortGame({super.key, this.childId, this.isUrdu});
 
   @override
   State<LaundrySortGame> createState() => _LaundrySortGameState();
@@ -52,7 +47,6 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
       type: LaundryType.shirt,
       titleEn: 'Blue Shirt',
       titleUr: 'نیلی شرٹ',
-      icon: Icons.checkroom_rounded,
       primaryColor: Color(0xFF2563EB),
       secondaryColor: Color(0xFF60A5FA),
     ),
@@ -61,7 +55,6 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
       type: LaundryType.sock,
       titleEn: 'Orange Socks',
       titleUr: 'نارنجی جرابیں',
-      icon: Icons.snowshoeing_rounded,
       primaryColor: Color(0xFFEA580C),
       secondaryColor: Color(0xFFFB923C),
     ),
@@ -70,7 +63,6 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
       type: LaundryType.shirt,
       titleEn: 'Pink Shirt',
       titleUr: 'گلابی شرٹ',
-      icon: Icons.checkroom_rounded,
       primaryColor: Color(0xFFDB2777),
       secondaryColor: Color(0xFFF472B6),
     ),
@@ -79,7 +71,6 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
       type: LaundryType.sock,
       titleEn: 'Teal Socks',
       titleUr: 'فیروزی جرابیں',
-      icon: Icons.snowshoeing_rounded,
       primaryColor: Color(0xFF0D9488),
       secondaryColor: Color(0xFF2DD4BF),
     ),
@@ -88,7 +79,6 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
       type: LaundryType.shirt,
       titleEn: 'Yellow Shirt',
       titleUr: 'پیلی شرٹ',
-      icon: Icons.checkroom_rounded,
       primaryColor: Color(0xFFD97706),
       secondaryColor: Color(0xFFFBBF24),
     ),
@@ -97,7 +87,6 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
       type: LaundryType.sock,
       titleEn: 'Purple Socks',
       titleUr: 'جامنی جرابیں',
-      icon: Icons.snowshoeing_rounded,
       primaryColor: Color(0xFF7C3AED),
       secondaryColor: Color(0xFFA78BFA),
     ),
@@ -128,6 +117,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
   }
 
   Future<void> _speakInstruction() async {
+    if (!mounted) return;
     final text = _isUrdu
         ? 'شرٹس کو بائیں نیلے باکس میں اور جرابوں کو دائیں سبز باکس میں رکھیں!'
         : 'Swipe or tap: Shirts go left to the blue basket, socks go right to the green basket!';
@@ -153,9 +143,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
       });
 
       final itemName = _isUrdu ? currentItem.titleUr : currentItem.titleEn;
-      final praise = _isUrdu
-          ? 'شاباش! $itemName صحیح باکس میں ہے!'
-          : 'Great sort! $itemName is in the basket!';
+      final praise = _isUrdu ? 'شاباش! $itemName صحیح باکس میں ہے!' : 'Great sort! $itemName is in the basket!';
       TtsService.instance.speak(praise, langCode: _isUrdu ? 'ur' : 'en');
 
       Future.delayed(const Duration(milliseconds: 320), () {
@@ -172,6 +160,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
     } else {
       // Gentle wobble without buzzer
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       setState(() {
         _isWobbling = true;
       });
@@ -194,15 +183,14 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
   }
 
   Future<void> _triggerCompletion() async {
+    if (!mounted) return;
     await Future.delayed(const Duration(milliseconds: 400));
     if (!mounted) return;
 
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     setState(() {
       _isCompleted = true;
     });
-
-
 
     final cheer = _isUrdu
         ? 'بہت زبردست! تمام کپڑے خوبصورتی سے الگ ہو گئے!'
@@ -223,11 +211,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFE0F2FE),
-                    Color(0xFFF0FDF4),
-                    Color(0xFFFEF9C3),
-                  ],
+                  colors: [Color(0xFFE0F2FE), Color(0xFFF0FDF4), Color(0xFFFEF9C3)],
                 ),
               ),
             ),
@@ -242,9 +226,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
                 const SizedBox(height: 16),
 
                 // Baskets & Sorting Field
-                Expanded(
-                  child: _buildSortingArena(),
-                ),
+                Expanded(child: _buildSortingArena()),
 
                 // Bottom Sorting Control Buttons
                 _buildQuickActionButtons(),
@@ -257,7 +239,6 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'کپڑے چھانٹنے کا مشن' : 'Laundry Sort Routine',
-              starsEarned: 50,
               onContinue: () => Navigator.of(context).pop(true),
             ),
         ],
@@ -265,54 +246,12 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('laundry_sort_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0284C7).withOpacity(0.18),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.local_laundry_service_rounded, color: Color(0xFF0284C7), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'کپڑے چھانٹنا' : 'Laundry Sort',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.volume_up_rounded, color: Color(0xFF0284C7)),
-            onPressed: _speakInstruction,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildHeader() => GameHeader(
+    title: _isUrdu ? 'کپڑے چھانٹنا' : 'Laundry Sort',
+    icon: Icons.local_laundry_service_rounded,
+    color: const Color(0xFF0284C7),
+    onSpeak: _speakInstruction,
+  );
 
   Widget _buildProgressPill() {
     return Container(
@@ -320,25 +259,17 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.92),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 3))],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.check_circle_outline_rounded, color: AppTheme.mintGreen, size: 20),
           const SizedBox(width: 8),
-          Text(
-            _isUrdu ? 'چھانٹے گئے: $_currentIndex/6' : 'Sorted: $_currentIndex/6',
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textPrimary,
+          Flexible(
+            child: Text(
+              _isUrdu ? 'چھانٹے گئے: $_currentIndex/6' : 'Sorted: $_currentIndex/6',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
             ),
           ),
         ],
@@ -347,61 +278,67 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
   }
 
   Widget _buildSortingArena() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Left Basket: Blue Basket for Shirts
-          GestureDetector(
-            key: const Key('basket_shirts_left'),
-            onTap: () => _sortCurrentItem(LaundryType.shirt),
-            child: _buildBasketWidget(
-              title: _isUrdu ? 'شرٹس' : 'Shirts',
-              color: const Color(0xFF2563EB),
-              accentColor: const Color(0xFF93C5FD),
-              icon: Icons.checkroom_rounded,
-              count: _sortedShirtsCount,
-              isLeft: true,
-            ),
-          ),
-
-          // Center Conveyor Track and Active Item
-          SizedBox(
-            width: 130,
-            height: 260,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  width: 110,
-                  height: 250,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.04),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: Colors.black.withOpacity(0.06), width: 2),
-                  ),
+    // Left and right mean the same in Urdu, so the baskets never swap sides.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: FitWidth(
+          352,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Left Basket: Blue Basket for Shirts
+              GestureDetector(
+                key: const Key('basket_shirts_left'),
+                onTap: () => _sortCurrentItem(LaundryType.shirt),
+                child: _buildBasketWidget(
+                  title: _isUrdu ? 'شرٹس' : 'Shirts',
+                  color: const Color(0xFF2563EB),
+                  accentColor: const Color(0xFF93C5FD),
+                  picture: '👕',
+                  count: _sortedShirtsCount,
+                  isLeft: true,
                 ),
-                if (_currentIndex < _queue.length)
-                  _buildCenterSlidingItem(_queue[_currentIndex]),
-              ],
-            ),
-          ),
+              ),
 
-          // Right Basket: Green Basket for Socks
-          GestureDetector(
-            key: const Key('basket_socks_right'),
-            onTap: () => _sortCurrentItem(LaundryType.sock),
-            child: _buildBasketWidget(
-              title: _isUrdu ? 'جرابیں' : 'Socks',
-              color: const Color(0xFF059669),
-              accentColor: const Color(0xFF6EE7B7),
-              icon: Icons.snowshoeing_rounded,
-              count: _sortedSocksCount,
-              isLeft: false,
-            ),
+              // Center Conveyor Track and Active Item
+              SizedBox(
+                width: 130,
+                height: 260,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 110,
+                      height: 250,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.04),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: Colors.black.withOpacity(0.06), width: 2),
+                      ),
+                    ),
+                    if (_currentIndex < _queue.length) _buildCenterSlidingItem(_queue[_currentIndex]),
+                  ],
+                ),
+              ),
+
+              // Right Basket: Green Basket for Socks
+              GestureDetector(
+                key: const Key('basket_socks_right'),
+                onTap: () => _sortCurrentItem(LaundryType.sock),
+                child: _buildBasketWidget(
+                  title: _isUrdu ? 'جرابیں' : 'Socks',
+                  color: const Color(0xFF059669),
+                  accentColor: const Color(0xFF6EE7B7),
+                  picture: '🧦',
+                  count: _sortedSocksCount,
+                  isLeft: false,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -410,7 +347,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
     required String title,
     required Color color,
     required Color accentColor,
-    required IconData icon,
+    required String picture,
     required int count,
     required bool isLeft,
   }) {
@@ -426,13 +363,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
         ),
         borderRadius: BorderRadius.circular(26),
         border: Border.all(color: Colors.white, width: 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.32),
-            blurRadius: 14,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: color.withOpacity(0.32), blurRadius: 14, offset: const Offset(0, 8))],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -440,44 +371,25 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                isLeft ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
-                color: Colors.white,
-                size: 16,
-              ),
+              Icon(isLeft ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded, color: Colors.white, size: 16),
               const SizedBox(width: 4),
               Text(
                 isLeft ? (_isUrdu ? 'بائیں' : 'Left') : (_isUrdu ? 'دائیں' : 'Right'),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ],
           ),
-          Icon(icon, color: Colors.white, size: 48),
+          Text(picture, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 40, height: 1.2)),
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
-            ),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.25),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(color: Colors.white.withOpacity(0.25), borderRadius: BorderRadius.circular(12)),
             child: Text(
               '$count/3',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
             ),
           ),
         ],
@@ -539,10 +451,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
                       child: Container(
                         width: 26,
                         height: 38,
-                        decoration: BoxDecoration(
-                          color: item.secondaryColor,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        decoration: BoxDecoration(color: item.secondaryColor, borderRadius: BorderRadius.circular(8)),
                       ),
                     ),
                     // Right sleeve
@@ -551,10 +460,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
                       child: Container(
                         width: 26,
                         height: 38,
-                        decoration: BoxDecoration(
-                          color: item.secondaryColor,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        decoration: BoxDecoration(color: item.secondaryColor, borderRadius: BorderRadius.circular(8)),
                       ),
                     ),
                   ],
@@ -575,11 +481,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
-                    BoxShadow(
-                      color: item.primaryColor.withOpacity(0.4),
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
-                    ),
+                    BoxShadow(color: item.primaryColor.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 6)),
                   ],
                 ),
                 child: Stack(
@@ -599,10 +501,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
                       top: 26,
                       child: Container(
                         padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.25),
-                          shape: BoxShape.circle,
-                        ),
+                        decoration: BoxDecoration(color: Colors.white.withOpacity(0.25), shape: BoxShape.circle),
                         child: const Icon(Icons.star_rounded, color: Colors.white, size: 20),
                       ),
                     ),
@@ -618,17 +517,11 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 4),
-                  ],
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 4)],
                 ),
                 child: Text(
                   _isUrdu ? item.titleUr : item.titleEn,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: item.primaryColor,
-                  ),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: item.primaryColor),
                 ),
               ),
             ),
@@ -644,23 +537,9 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
           alignment: Alignment.center,
           children: [
             // Left Sock
-            Positioned(
-              left: 18,
-              top: 10,
-              child: Transform.rotate(
-                angle: -0.15,
-                child: _buildSingleCartoonSock(item),
-              ),
-            ),
+            Positioned(left: 18, top: 10, child: Transform.rotate(angle: -0.15, child: _buildSingleCartoonSock(item))),
             // Right Sock
-            Positioned(
-              right: 18,
-              top: 14,
-              child: Transform.rotate(
-                angle: 0.15,
-                child: _buildSingleCartoonSock(item),
-              ),
-            ),
+            Positioned(right: 18, top: 14, child: Transform.rotate(angle: 0.15, child: _buildSingleCartoonSock(item))),
             // Label tag below
             Positioned(
               bottom: 4,
@@ -669,17 +548,11 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 4),
-                  ],
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 4)],
                 ),
                 child: Text(
                   _isUrdu ? item.titleUr : item.titleEn,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: item.primaryColor,
-                  ),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: item.primaryColor),
                 ),
               ),
             ),
@@ -701,9 +574,7 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
           bottomLeft: Radius.circular(18),
           bottomRight: Radius.circular(24),
         ),
-        boxShadow: [
-          BoxShadow(color: item.primaryColor.withOpacity(0.35), blurRadius: 8, offset: const Offset(0, 4)),
-        ],
+        boxShadow: [BoxShadow(color: item.primaryColor.withOpacity(0.35), blurRadius: 8, offset: const Offset(0, 4))],
       ),
       child: Column(
         children: [
@@ -760,27 +631,19 @@ class _LaundrySortGameState extends State<LaundrySortGame> with SingleTickerProv
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.9),
             borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2))],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.swipe_rounded, color: Color(0xFF0284C7), size: 24),
               const SizedBox(width: 8),
-              Text(
-                _isUrdu
-                    ? '👈 شرٹس کے لیے بائیں اور جرابوں کے لیے دائیں سوائپ کریں 👉'
-                    : '👈 Swipe Left for Shirts  |  Swipe Right for Socks 👉',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.textPrimary,
+              Flexible(
+                child: Text(
+                  _isUrdu
+                      ? '👈 شرٹس کے لیے بائیں اور جرابوں کے لیے دائیں سوائپ کریں 👉'
+                      : '👈 Swipe Left for Shirts  |  Swipe Right for Socks 👉',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
                 ),
               ),
             ],

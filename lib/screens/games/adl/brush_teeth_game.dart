@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
@@ -95,6 +96,7 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
   }
 
   Future<void> _speakInstruction() async {
+    if (!mounted) return;
     final text = _isUrdu
         ? 'ٹوتھ برش کو دانتوں پر گھمائیں تاکہ تمام میل صاف ہو جائے!'
         : 'Move the toothbrush back and forth over each tooth to make them sparkle!';
@@ -158,7 +160,7 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
     // Zoom out camera to full celebrating child face (Req 10)
     _zoomController.reverse();
     _sparkleController.repeat(reverse: true);
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     setState(() {
       _isCompleted = true;
     });
@@ -215,7 +217,6 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'دانت صاف کرنے کا مشن' : 'Brush Teeth Routine',
-              starsEarned: 50,
               onContinue: () {
                 Navigator.of(context).pop(true);
               },
@@ -225,57 +226,12 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('brush_teeth_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF10B981).withOpacity(0.18),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.sentiment_very_satisfied_rounded, color: Color(0xFF059669), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'دانت صاف کرنا' : 'Brush Teeth',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.volume_up_rounded,
-              color: Color(0xFF059669),
-            ),
-            onPressed: _speakInstruction,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildHeader() => GameHeader(
+        title: _isUrdu ? 'دانت صاف کرنا' : 'Brush Teeth',
+        icon: Icons.sentiment_very_satisfied_rounded,
+        color: const Color(0xFF059669),
+        onSpeak: _speakInstruction,
+      );
 
   Widget _buildTeethProgressCard() {
     final cleanCount = _teeth.where((t) => t.isClean).length;
@@ -295,10 +251,14 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
           ),
         ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 10,
+        runSpacing: 6,
         children: [
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.auto_awesome_rounded, color: Color(0xFF059669), size: 24),
               const SizedBox(width: 8),
@@ -314,6 +274,7 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
           ),
           // Progress stars
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: List.generate(6, (idx) {
               final isDone = idx < cleanCount;
               return Icon(
@@ -412,7 +373,7 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
             left: 20,
             right: 20,
             height: 70,
-            child: Row(
+            child: FitWidth(290, child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: List.generate(5, (i) {
                 return Container(
@@ -424,7 +385,7 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
                   ),
                 );
               }),
-            ),
+            )),
           ),
           // Big Cartoon Eyes with happy eyebrows
           Positioned(
@@ -836,14 +797,14 @@ class _BrushTeethGameState extends State<BrushTeethGame> with TickerProviderStat
         children: [
           const Icon(Icons.touch_app_rounded, color: Color(0xFF059669), size: 20),
           const SizedBox(width: 8),
-          Text(
+          Flexible(child: Text(
             _isUrdu ? 'برش کو انگلی سے دانتوں پر رگڑیں' : 'Drag brush over each tooth 3 times',
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: AppTheme.textSecondary,
             ),
-          ),
+          )),
         ],
       ),
     );

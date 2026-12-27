@@ -34,7 +34,12 @@ abstract class AuthGateway {
   Future<void> sendPasswordReset(String email);
   Future<void> sendVerification();
   Future<AuthUser?> reload();
-  Future<void> reauthenticate(String password);
+
+  /// False for accounts that only sign in with Google.
+  bool get hasPassword;
+
+  /// Asks for the current password again before changing it.
+  Future<void> changePassword(String current, String next);
   Future<void> signOut();
 }
 
@@ -46,7 +51,21 @@ class FirebaseAuthGateway extends AuthGateway {
   @override
   AuthUser? get current => _map(_auth.currentUser);
   @override
-  Stream<AuthUser?> get changes => _auth.userChanges().map(_map);
+  Stream<AuthUser?> get changes => _auth.userChanges().asyncMap((u) async {
+        await _refreshClaim(u);
+        return _map(u);
+      });
+
+  /// The database trusts the sign-in token, which can still say "not verified"
+  /// for up to an hour after the person verifies. Fetch a new one first.
+  Future<void> _refreshClaim(User? u) async {
+    if (u == null || !u.emailVerified) return;
+    try {
+      if ((await u.getIdTokenResult()).claims?['email_verified'] != true) await u.getIdToken(true);
+    } catch (e) {
+      debugPrint('Token not refreshed: $e'); // offline: carry on with the old one
+    }
+  }
 
   Future<T> _guard<T>(Future<T> Function() run) async {
     try {
@@ -117,13 +136,16 @@ class FirebaseAuthGateway extends AuthGateway {
   @override
   Future<AuthUser?> reload() => _guard(() async {
         await _auth.currentUser?.reload();
-        await _auth.currentUser?.getIdToken(true);
+        await _refreshClaim(_auth.currentUser);
         return current;
       });
   @override
-  Future<void> reauthenticate(String password) => _guard(() async {
+  bool get hasPassword => _auth.currentUser?.providerData.any((p) => p.providerId == 'password') ?? false;
+  @override
+  Future<void> changePassword(String current, String next) => _guard(() async {
         final u = _auth.currentUser!;
-        await u.reauthenticateWithCredential(EmailAuthProvider.credential(email: u.email!, password: password));
+        await u.reauthenticateWithCredential(EmailAuthProvider.credential(email: u.email!, password: current));
+        await u.updatePassword(next);
       });
   @override
   Future<void> signOut() async {
@@ -180,8 +202,12 @@ class MemoryAuthGateway extends AuthGateway {
   @override
   Future<AuthUser?> reload() async => _current;
   @override
-  Future<void> reauthenticate(String password) async {
-    if (_accounts[_current?.email]?.$2 != password) throw const AppError('Password is incorrect.');
+  bool get hasPassword => true;
+  @override
+  Future<void> changePassword(String current, String next) async {
+    final email = _current!.email;
+    if (_accounts[email]?.$2 != current) throw const AppError('Email or password is incorrect.');
+    _accounts[email] = (_current!.uid, next);
   }
 
   @override

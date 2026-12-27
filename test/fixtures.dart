@@ -39,7 +39,7 @@ Future<Repository> demoRepository() async {
   final pending = await store.list('requests');
   final ali = await repo.approveRequest(pending.first['id'], level: 'Moderate', staffIds: [staff]);
   await repo.assign(ali, Activity.games().where((a) => ['wash_hands', 'brush_teeth', 'pop_bubbles'].contains(a.ref)).toList(), start: repo.now(), slot: 'morning');
-  await repo.addShift(staffId: staff, staffName: 'Hira Khan', childId: ali, childName: 'Ali Ahmed', weekday: repo.now().weekday, start: 600, end: 660);
+  await repo.saveShift(staffId: staff, staffName: 'Hira Khan', childId: ali, childName: 'Ali Ahmed', weekday: repo.now().weekday, start: 600, end: 660);
   await repo.saveReview(ali, summary: 'Ali followed two-step instructions today.', strengths: 'Attention and matching.', home: 'Practise washing hands before lunch.', publish: true);
   await auth.signOut();
   return repo;

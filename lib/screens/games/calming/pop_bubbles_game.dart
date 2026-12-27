@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
@@ -114,6 +115,7 @@ class _PopBubblesGameState extends State<PopBubblesGame> with SingleTickerProvid
   }
 
   Future<void> _speakInstruction() async {
+    if (!mounted) return;
     final text = _isUrdu
         ? 'بلبلوں کو چھو کر پھوڑیں اور پرسکون محسوس کریں۔ جب چاہیں مکمل کریں!'
         : 'Pop the floating bubbles gently to relax. Tap Done whenever you feel calm!';
@@ -155,8 +157,9 @@ class _PopBubblesGameState extends State<PopBubblesGame> with SingleTickerProvid
   }
 
   Future<void> _completeSession() async {
+    if (!mounted) return;
     _floatTimer?.cancel();
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
 
     setState(() {
       _isCompleted = true;
@@ -212,7 +215,6 @@ class _PopBubblesGameState extends State<PopBubblesGame> with SingleTickerProvid
                         onTapDown: (details) => _handleTouch(details.localPosition, areaSize),
                         onPanUpdate: (details) => _handleTouch(details.localPosition, areaSize),
                         child: Stack(
-                          clipBehavior: Clip.none,
                           children: _bubbles.map((b) => _buildBubbleWidget(b, areaSize)).toList(),
                         ),
                       );
@@ -231,7 +233,6 @@ class _PopBubblesGameState extends State<PopBubblesGame> with SingleTickerProvid
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'بلبلوں کا پرسکون مشن' : 'Bubble Pop Calm',
-              starsEarned: 50,
               onContinue: () => Navigator.of(context).pop(true),
             ),
         ],
@@ -239,54 +240,12 @@ class _PopBubblesGameState extends State<PopBubblesGame> with SingleTickerProvid
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('pop_bubbles_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0284C7).withOpacity(0.18),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.bubble_chart_rounded, color: Color(0xFF0284C7), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'بلبلے پھوڑیں' : 'Pop Bubbles',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.volume_up_rounded, color: Color(0xFF0284C7)),
-            onPressed: _speakInstruction,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildHeader() => GameHeader(
+        title: _isUrdu ? 'بلبلے پھوڑیں' : 'Pop Bubbles',
+        icon: Icons.bubble_chart_rounded,
+        color: const Color(0xFF0284C7),
+        onSpeak: _speakInstruction,
+      );
 
   Widget _buildPoppedBadge() {
     return Container(
@@ -301,14 +260,14 @@ class _PopBubblesGameState extends State<PopBubblesGame> with SingleTickerProvid
         children: [
           const Icon(Icons.spa_rounded, color: Color(0xFF0284C7), size: 18),
           const SizedBox(width: 8),
-          Text(
+          Flexible(child: Text(
             _isUrdu ? 'پھوڑے گئے بلبلے: $_poppedCount' : 'Bubbles Popped: $_poppedCount',
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
               color: AppTheme.textPrimary,
             ),
-          ),
+          )),
         ],
       ),
     );
@@ -386,10 +345,11 @@ class _PopBubblesGameState extends State<PopBubblesGame> with SingleTickerProvid
         height: 56,
         child: ElevatedButton.icon(
           key: const Key('pop_bubbles_done_btn'),
-          onPressed: _completeSession,
+          // Finishing without playing would tell the therapist it was practised.
+          onPressed: _poppedCount < 3 ? null : _completeSession,
           icon: const Icon(Icons.check_circle_rounded, color: Colors.white, size: 24),
           label: Text(
-            _isUrdu ? 'میں پرسکون ہوں (مکمل)' : 'I Feel Calm (Complete)',
+            _poppedCount < 3 ? (_isUrdu ? 'پہلے 3 بلبلے پھوڑیں' : 'Pop 3 bubbles first') : (_isUrdu ? 'ہو گیا' : 'I feel calm'),
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,

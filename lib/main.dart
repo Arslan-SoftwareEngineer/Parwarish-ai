@@ -9,7 +9,10 @@ import 'data/repository.dart';
 import 'data/store.dart';
 import 'firebase_options.dart';
 import 'services/localization_service.dart';
+import 'services/network_status.dart';
 import 'services/theme_service.dart';
+import 'theme/app_theme.dart';
+import 'ui/kit.dart';
 
 Future<void> main() => start();
 
@@ -34,6 +37,7 @@ Future<void> start({bool portalOnly = kIsWeb}) async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await LocalizationService.instance.init();
   await ThemeService.instance.init();
+  NetworkStatus.instance.start();
   try {
     await Firebase.initializeApp(options: _options());
     if (!kIsWeb) FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true);
@@ -41,19 +45,11 @@ Future<void> start({bool portalOnly = kIsWeb}) async {
   } catch (e) {
     debugPrint('Startup failed: $e');
     runApp(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme(),
       home: Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.cloud_off, size: 56),
-              const SizedBox(height: 16),
-              const Text('Parwarish could not start. Check your connection and try again.', textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: () => start(portalOnly: portalOnly), child: const Text('Try again')),
-            ]),
-          ),
-        ),
+        body: EmptyState(Icons.cloud_off_rounded, 'Parwarish could not start',
+            message: 'Check your connection and try again.', action: FilledButton(onPressed: () => start(portalOnly: portalOnly), child: const Text('Try again'))),
       ),
     ));
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../services/tts_service.dart';
@@ -100,6 +101,7 @@ class _ShapeTowerGameState extends State<ShapeTowerGame> {
   }
 
   Future<void> _speakInstruction() async {
+    if (!mounted) return;
     final text = _isUrdu
         ? 'سب سے پہلے سب سے بڑا چھلا کھمبے پر رکھیں، پھر درمیانہ اور آخر میں سب سے چھوٹا!'
         : 'Stack the rings on the wooden peg from largest on the bottom to smallest on top!';
@@ -133,6 +135,7 @@ class _ShapeTowerGameState extends State<ShapeTowerGame> {
     } else {
       // Invalid order: ring wobbles horizontally and bounces back to tray
       HapticFeedback.lightImpact();
+      ActivityResult.miss();
       setState(() {
         _wobblingRingId = ring.id;
       });
@@ -152,10 +155,11 @@ class _ShapeTowerGameState extends State<ShapeTowerGame> {
   }
 
   Future<void> _triggerCompletion() async {
+    if (!mounted) return;
     await Future.delayed(const Duration(milliseconds: 400));
     if (!mounted) return;
 
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     setState(() {
       _isCompleted = true;
     });
@@ -217,7 +221,6 @@ class _ShapeTowerGameState extends State<ShapeTowerGame> {
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'شکلوں کا ٹاور مشن' : 'Shape Tower Puzzle',
-              starsEarned: 50,
               onContinue: () => Navigator.of(context).pop(true),
             ),
         ],
@@ -225,54 +228,12 @@ class _ShapeTowerGameState extends State<ShapeTowerGame> {
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('shape_tower_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFD97706).withOpacity(0.18),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.layers_rounded, color: Color(0xFFD97706), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'شکلوں کا ٹاور' : 'Shape Tower',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.volume_up_rounded, color: Color(0xFFD97706)),
-            onPressed: _speakInstruction,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildHeader() => GameHeader(
+        title: _isUrdu ? 'شکلوں کا ٹاور' : 'Shape Tower',
+        icon: Icons.layers_rounded,
+        color: const Color(0xFFD97706),
+        onSpeak: _speakInstruction,
+      );
 
   Widget _buildStepGuideBanner() {
     return Container(
@@ -305,7 +266,6 @@ class _ShapeTowerGameState extends State<ShapeTowerGame> {
                 fontWeight: FontWeight.bold,
                 color: AppTheme.textPrimary,
               ),
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

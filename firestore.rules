@@ -1,149 +1,259 @@
 rules_version = '2';
-// Server-side copy of the permission checks in lib/data/repository.dart.
+// Server-side copy of the checks in lib/data/repository. A changed app or a
+// script cannot get past these. Tested by tool/rules_test.mjs.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ------------------------------------------------------------- who is it
     function signedIn() { return request.auth != null; }
     function uid() { return request.auth.uid; }
+    function email() { return request.auth.token.email.lower(); }
     function me() { return get(/databases/$(database)/documents/users/$(uid())).data; }
-    function active() { return signedIn() && exists(/databases/$(database)/documents/users/$(uid())) && me().status != 'disabled'; }
+    // Has a profile that an administrator has not disabled.
+    function known() { return signedIn() && exists(/databases/$(database)/documents/users/$(uid())) && me().status != 'disabled'; }
+    // ... and owns the email address they signed up with.
+    function active() { return known() && request.auth.token.email_verified == true; }
     function role(r) { return active() && me().role == r; }
     function admin() { return role('admin'); }
-    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
-    function email() { return request.auth.token.email.lower(); }
-    function invited() { return request.auth.token.email_verified && exists(/databases/$(database)/documents/staffInvites/$(email())); }
 
+    function centreOpen(cid) { return get(/databases/$(database)/documents/centres/$(cid)).data.status == 'approved'; }
     // The verified therapist who owns centre cid.
-    function owner(cid) { return role('therapist') && uid() == cid && get(/databases/$(database)/documents/centres/$(cid)).data.status == 'approved'; }
-    // An active staff member of centre cid.
+    function owner(cid) { return role('therapist') && uid() == cid && centreOpen(cid); }
+    // An active staff member of an open centre.
     function staffOf(cid) {
-      return role('staff') && me().centreId == cid && get(/databases/$(database)/documents/centres/$(cid)/staff/$(uid())).data.active == true;
+      return role('staff') && me().centreId == cid && centreOpen(cid)
+        && get(/databases/$(database)/documents/centres/$(cid)/staff/$(uid())).data.active == true;
     }
     function team(cid) { return owner(cid) || staffOf(cid); }
 
+    function invitePath() { return /databases/$(database)/documents/staffInvites/$(email()); }
+    function invited() { return request.auth.token.email_verified == true && exists(invitePath()); }
+
+    function childDoc(id) { return get(/databases/$(database)/documents/children/$(id)).data; }
+    function cares(c) { return owner(c.centreId) || (staffOf(c.centreId) && uid() in c.staffIds); }
+
+    // -------------------------------------------------------- what is written
+    function now() { return request.resource.data; }
+    function changed() { return now().diff(resource.data).affectedKeys(); }
+    function text(v, low, high) { return v is string && v.size() >= low && v.size() <= high; }
+    function count(v, low, high) { return v is int && v >= low && v <= high; }
+    function day(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function level(v) { return v in ['Mild', 'Moderate', 'Severe']; }
+    function phone(v) { return v is string && v.matches('^([+]92|0)3[0-9 -]{9,13}$'); }
+    function code(v) { return v is string && v.matches('^[A-Z0-9]{8}$'); }
+
     match /users/{id} {
+      function joinsAsStaff() {
+        return now().role == 'staff' && invited() && now().centreId == get(invitePath()).data.centreId;
+      }
+
       allow get: if signedIn() && (uid() == id || admin());
       allow list: if admin();
       allow create: if signedIn() && uid() == id
-        && request.resource.data.status == 'active'
-        && ((request.resource.data.role in ['parent', 'therapist'] && !('centreId' in request.resource.data))
-            || (request.resource.data.role == 'staff' && invited()
-                && request.resource.data.centreId == get(/databases/$(database)/documents/staffInvites/$(email())).data.centreId));
-      allow update: if signedIn() && uid() == id && active()
-        && ((!changed().hasAny(['role', 'status', 'centreId', 'email']))
-            || (resource.data.role == 'parent' && request.resource.data.role == 'staff'
-                && request.resource.data.status == 'active' && invited()
-                && request.resource.data.centreId == get(/databases/$(database)/documents/staffInvites/$(email())).data.centreId));
-      allow update: if admin() && changed().hasOnly(['status']) && uid() != id;
+        && now().keys().hasOnly(['role', 'name', 'phone', 'email', 'status', 'centreId', 'createdAt'])
+        && now().status == 'active' && now().email == email()
+        && text(now().name, 2, 60) && phone(now().phone)
+        && ((now().role in ['parent', 'therapist'] && !('centreId' in now())) || joinsAsStaff());
+      // Names of therapists and staff were checked, so only parents may rename.
+      allow update: if known() && uid() == id && phone(now().phone)
+        && (changed().hasOnly(['phone'])
+            || (me().role == 'parent' && changed().hasOnly(['phone', 'name']) && text(now().name, 2, 60)));
+      allow update: if active() && uid() == id && resource.data.role == 'parent' && joinsAsStaff()
+        && now().status == 'active' && now().email == email() && text(now().name, 2, 60)
+        && changed().hasOnly(['role', 'name', 'phone', 'centreId', 'createdAt']);
+      allow update: if admin() && uid() != id && resource.data.role != 'admin'
+        && changed().hasOnly(['status']) && now().status in ['active', 'disabled'];
 
       match /notes/{note} {
-        allow read, update, delete: if signedIn() && uid() == id;
-        allow create: if active() && (uid() == id || owner(uid()) || role('staff'))
-          && request.resource.data.keys().hasOnly(['title', 'body', 'read', 'at']);
+        // Only people connected to this person can write to them.
+        function connected() {
+          return uid() == id || admin()
+            || ('childId' in now() && childDoc(now().childId).parentUid == id && cares(childDoc(now().childId)))
+            || ('requestId' in now()
+                && get(/databases/$(database)/documents/requests/$(now().requestId)).data.parentUid == id
+                && owner(get(/databases/$(database)/documents/requests/$(now().requestId)).data.centreId))
+            || (owner(uid()) && exists(/databases/$(database)/documents/centres/$(uid())/staff/$(id)));
+        }
+        allow read, delete: if signedIn() && uid() == id;
+        allow update: if signedIn() && uid() == id && changed().hasOnly(['read']) && now().read is bool;
+        allow create: if active() && connected()
+          && now().keys().hasOnly(['title', 'body', 'read', 'at', 'childId', 'requestId'])
+          && text(now().title, 1, 120) && text(now().body, 1, 500) && now().read == false && text(now().at, 10, 40);
       }
     }
 
     match /centres/{cid} {
-      allow get: if signedIn() && (uid() == cid || admin() || !exists(/databases/$(database)/documents/centres/$(cid)) || resource.data.status == 'approved');
-      allow list: if admin() || (signedIn() && resource.data.status == 'approved');
-      allow create: if role('therapist') && uid() == cid && request.resource.data.status == 'pending';
-      allow update: if role('therapist') && uid() == cid && resource.data.status != 'approved'
-        && request.resource.data.status == 'pending';
-      allow update: if admin() && changed().hasOnly(['status', 'reason']);
+      function validCentre() {
+        return now().keys().hasOnly(['name', 'city', 'therapistName', 'status', 'reason'])
+          && text(now().name, 1, 80) && text(now().city, 1, 40) && now().therapistName == me().name
+          && now().status == 'pending' && now().reason == '';
+      }
+      allow get: if signedIn() && (uid() == cid || admin()
+        || (active() && (resource == null || resource.data.status == 'approved' || me().centreId == cid)));
+      allow list: if admin() || (active() && resource.data.status == 'approved');
+      allow create: if role('therapist') && uid() == cid && validCentre();
+      allow update: if role('therapist') && uid() == cid && resource.data.status == 'rejected' && validCentre();
+      allow update: if admin() && changed().hasOnly(['status', 'reason'])
+        && now().status in ['approved', 'rejected'] && text(now().reason, 0, 300);
 
       match /staff/{sid} {
-        allow read: if owner(cid) || staffOf(cid) || (signedIn() && uid() == sid);
-        allow create: if owner(cid) || (signedIn() && uid() == sid && invited()
-          && get(/databases/$(database)/documents/staffInvites/$(email())).data.centreId == cid);
-        allow update: if owner(cid) && changed().hasOnly(['active']);
+        allow read: if team(cid) || (signedIn() && uid() == sid);
+        // Joining needs the invitation. Nobody can add a person by hand.
+        allow create: if active() && uid() == sid && invited() && get(invitePath()).data.centreId == cid
+          && now().keys().hasOnly(['name', 'title', 'email', 'phone', 'active'])
+          && now().email == email() && now().active == true && now().name == get(invitePath()).data.name
+          && now().title == get(invitePath()).data.title;
+        allow update: if owner(cid) && changed().hasOnly(['active']) && now().active is bool;
       }
       match /activities/{id} {
         allow read: if team(cid);
-        allow write: if owner(cid);
+        allow create, update: if owner(cid)
+          && now().keys().hasOnly(['title', 'instructions', 'titleUr', 'instructionsUr'])
+          && text(now().title, 1, 80) && text(now().titleUr, 0, 80)
+          && text(now().instructions, 1, 500) && text(now().instructionsUr, 0, 500);
+        allow delete: if owner(cid);
       }
       match /shifts/{id} {
         allow read: if team(cid);
-        allow write: if owner(cid);
+        allow create, update: if owner(cid)
+          && now().keys().hasOnly(['staffId', 'staffName', 'childId', 'childName', 'weekday', 'start', 'end', 'note'])
+          && exists(/databases/$(database)/documents/centres/$(cid)/staff/$(now().staffId))
+          && count(now().weekday, 1, 7) && count(now().start, 0, 1439) && count(now().end, 1, 1440)
+          && now().end > now().start && text(now().note, 0, 200)
+          && text(now().staffName, 0, 60) && text(now().childId, 0, 60) && text(now().childName, 0, 60);
+        allow delete: if owner(cid);
       }
     }
 
     match /verifications/{cid} {
+      function validDetails() {
+        return now().keys().hasOnly(['therapistName', 'email', 'centreName', 'council', 'regNo', 'certificate', 'status', 'submittedAt'])
+          && now().council in ['AHPC', 'PMDC'] && now().regNo.matches('^[A-Za-z0-9][A-Za-z0-9/ -]{3,29}$')
+          && now().therapistName == me().name && now().email == email() && text(now().centreName, 1, 80)
+          && text(now().certificate, 0, 900000) && now().status == 'pending' && text(now().submittedAt, 10, 40);
+      }
       allow get: if admin() || (signedIn() && uid() == cid);
       allow list: if admin();
-      allow create, update: if role('therapist') && uid() == cid && request.resource.data.status == 'pending'
-        && (!exists(/databases/$(database)/documents/centres/$(cid)) || get(/databases/$(database)/documents/centres/$(cid)).data.status != 'approved');
-      allow update: if admin() && changed().hasOnly(['status', 'reason']);
+      allow create: if role('therapist') && uid() == cid && validDetails();
+      allow update: if role('therapist') && uid() == cid && resource.data.status == 'rejected' && validDetails();
+      allow update: if admin() && changed().hasOnly(['status', 'reason'])
+        && now().status in ['approved', 'rejected'] && text(now().reason, 0, 300);
     }
 
     match /staffInvites/{id} {
       allow get: if signedIn() && (email() == id || owner(uid()));
-      allow list: if active() && resource.data.centreId == uid();
-      allow create: if owner(request.resource.data.centreId) && !exists(/databases/$(database)/documents/staffInvites/$(id));
-      allow delete: if signedIn() && (email() == id || (active() && resource.data.centreId == uid()));
+      allow list: if owner(uid()) && resource.data.centreId == uid();
+      allow create: if owner(now().centreId) && id != email()
+        && !exists(/databases/$(database)/documents/staffInvites/$(id))
+        && now().keys().hasOnly(['centreId', 'name', 'phone', 'title', 'email'])
+        && now().email == id && id == id.lower() && text(id, 5, 120)
+        && text(now().name, 2, 60) && phone(now().phone) && text(now().title, 1, 60);
+      allow delete: if active() && (email() == id || (owner(uid()) && resource.data.centreId == uid()));
     }
 
-    match /childInvites/{code} {
-      allow get: if active();
-      allow create: if owner(get(/databases/$(database)/documents/children/$(request.resource.data.childId)).data.centreId);
-      // The parent who just claimed the child, or the centre that made the code.
-      allow delete: if active() && exists(/databases/$(database)/documents/children/$(resource.data.childId))
-        && (get(/databases/$(database)/documents/children/$(resource.data.childId)).data.parentUid == uid()
-            || owner(get(/databases/$(database)/documents/children/$(resource.data.childId)).data.centreId));
+    match /childInvites/{id} {
+      // Read one at a time only, so codes cannot be listed.
+      allow get: if role('parent') || owner(uid());
+      allow create: if code(id) && now().keys().hasOnly(['childId', 'expires']) && now().expires is int
+        && getAfter(/databases/$(database)/documents/children/$(now().childId)).data.inviteCode == id
+        && owner(getAfter(/databases/$(database)/documents/children/$(now().childId)).data.centreId);
+      // The centre that made the code, or the parent who used it in this save.
+      allow delete: if owner(childDoc(resource.data.childId).centreId)
+        || (role('parent') && getAfter(/databases/$(database)/documents/children/$(resource.data.childId)).data.parentUid == uid());
     }
 
     match /requests/{id} {
-      allow read: if active() && (resource.data.parentUid == uid() || resource.data.centreId == uid() || admin());
-      allow create: if role('parent') && request.resource.data.parentUid == uid()
-        && request.resource.data.status == 'pending'
-        && get(/databases/$(database)/documents/centres/$(request.resource.data.centreId)).data.status == 'approved';
-      allow update: if active() && resource.data.status == 'pending'
-        && ((resource.data.parentUid == uid() && request.resource.data.status == 'cancelled'
-             && changed().hasOnly(['status']))
-            || (owner(resource.data.centreId) && request.resource.data.status in ['approved', 'rejected']
-                && changed().hasOnly(['status', 'reason', 'childId'])));
+      allow read: if active() && (resource.data.parentUid == uid() || owner(resource.data.centreId) || admin());
+      allow create: if role('parent') && now().parentUid == uid() && centreOpen(now().centreId)
+        && now().keys().hasOnly(['parentUid', 'parentName', 'parentEmail', 'parentPhone', 'centreId', 'centreName', 'childName', 'dob', 'notes', 'status', 'reason', 'createdAt'])
+        && now().parentName == me().name && now().parentEmail == email() && now().parentPhone == me().phone
+        && text(now().childName, 2, 60) && day(now().dob) && text(now().notes, 0, 500) && text(now().centreName, 1, 80)
+        && now().status == 'pending' && now().reason == '';
+      allow update: if active() && resource.data.status == 'pending' && resource.data.parentUid == uid()
+        && now().status == 'cancelled' && changed().hasOnly(['status']);
+      allow update: if resource.data.status == 'pending' && owner(resource.data.centreId)
+        && ((now().status == 'rejected' && changed().hasOnly(['status', 'reason']) && text(now().reason, 1, 300))
+            || (now().status == 'approved' && changed().hasOnly(['status', 'childId'])
+                // Approving must create the child in the same save.
+                && getAfter(/databases/$(database)/documents/children/$(now().childId)).data.requestId == id));
     }
 
     match /children/{child} {
-      function data() { return get(/databases/$(database)/documents/children/$(child)).data; }
-      function parent() { return active() && data().parentUid == uid(); }
-      function carer() {
-        return owner(data().centreId) || (staffOf(data().centreId) && uid() in data().staffIds);
+      function parent() { return active() && childDoc(child).parentUid == uid(); }
+      function carer() { return cares(childDoc(child)); }
+      // A child can only be attached to a parent who asked for it.
+      function parentAsked() {
+        let r = get(/databases/$(database)/documents/requests/$(now().requestId)).data;
+        return r.status == 'pending' && r.centreId == now().centreId && r.parentUid == now().parentUid;
       }
 
-      allow read: if active() && (resource == null
-        || resource.data.parentUid == uid()
-        || owner(resource.data.centreId)
-        || (staffOf(resource.data.centreId) && uid() in resource.data.staffIds)
-        || admin());
-      allow create: if owner(request.resource.data.centreId);
+      allow read: if active() && (resource == null || resource.data.parentUid == uid() || admin() || cares(resource.data));
+      allow create: if owner(now().centreId)
+        && now().keys().hasOnly(['centreId', 'centreName', 'name', 'dob', 'level', 'parentUid', 'parentName', 'parentPhone', 'parentEmail', 'requestId', 'inviteCode', 'inviteExpires', 'staffIds', 'buddy', 'streak', 'bestStreak', 'lastDay', 'createdAt'])
+        && text(now().name, 2, 60) && day(now().dob) && level(now().level) && text(now().parentName, 2, 60)
+        && now().staffIds is list && now().staffIds.size() <= 30
+        && now().streak == 0 && now().bestStreak == 0 && now().buddy == '' && now().lastDay == ''
+        && ((now().parentUid == '' && code(now().inviteCode) && now().inviteExpires is int) || (parentAsked() && now().inviteCode == ''));
       allow delete: if owner(resource.data.centreId);
-      allow update: if owner(resource.data.centreId) && !changed().hasAny(['centreId', 'parentUid']);
-      // Parents may only change what the child space records.
+      allow update: if owner(resource.data.centreId)
+        && changed().hasOnly(['name', 'dob', 'level', 'staffIds'])
+        && text(now().name, 2, 60) && day(now().dob) && level(now().level)
+        && now().staffIds is list && now().staffIds.size() <= 30;
+      // A new link code, only while no parent is linked.
+      allow update: if owner(resource.data.centreId) && resource.data.parentUid == ''
+        && changed().hasOnly(['inviteCode', 'inviteExpires']) && code(now().inviteCode) && now().inviteExpires is int;
+      // Parents may only change what the child space records, one day at a time.
       allow update: if active() && resource.data.parentUid == uid()
-        && changed().hasOnly(['buddy', 'streak', 'lastDay']);
+        && changed().hasOnly(['buddy', 'streak', 'bestStreak', 'lastDay'])
+        && now().buddy in ['', 'rocket', 'star', 'lion', 'dolphin']
+        && (!changed().hasAny(['streak', 'bestStreak', 'lastDay'])
+            || (day(now().lastDay) && now().lastDay > resource.data.lastDay
+                && now().streak is int && now().streak in [1, resource.data.streak + 1]
+                && count(now().bestStreak, 1, 10000) && now().bestStreak >= now().streak));
       // Linking a profile with the one-time code.
       allow update: if role('parent') && resource.data.parentUid == ''
-        && request.resource.data.parentUid == uid()
-        && request.resource.data.claimCode == resource.data.inviteCode
+        && code(resource.data.inviteCode) && resource.data.inviteExpires > request.time.toMillis()
+        && now().parentUid == uid() && now().claimCode == resource.data.inviteCode
         && changed().hasOnly(['parentUid', 'claimCode']);
 
       match /tasks/{task} {
+        function validTask() {
+          return now().keys().hasOnly(['ref', 'type', 'game', 'goalId', 'goalTitle', 'title', 'titleUr', 'prompt', 'promptUr', 'tip', 'tipUr', 'interaction', 'video', 'date', 'slot', 'status', 'assignedBy', 'durationSec', 'struggles'])
+            && text(now().title, 1, 200) && text(now().prompt, 0, 1000) && text(now().promptUr, 0, 1000)
+            && day(now().date) && now().slot in ['morning', 'afternoon', 'evening']
+            && now().status == 'assigned' && now().durationSec == 0 && now().struggles == 0;
+        }
         allow read: if parent() || carer();
-        allow create: if (carer() && request.resource.data.assignedBy == uid())
-          || (parent() && request.resource.data.assignedBy == 'default'
-              && request.resource.data.status == 'assigned');
-        allow update: if carer()
-          || (parent() && changed().hasOnly(['status', 'completedAt', 'durationSec', 'struggles']));
-        allow delete: if owner(data().centreId) || (carer() && resource.data.status != 'done');
+        allow create: if validTask() && ((now().assignedBy == uid() && carer()) || (now().assignedBy == 'default' && parent()));
+        // Results only ever go up, by at most an hour of play at a time.
+        allow update: if parent() && changed().hasOnly(['status', 'completedAt', 'durationSec', 'struggles'])
+          && now().status == 'done' && text(now().completedAt, 10, 40)
+          && count(now().durationSec, resource.data.durationSec, resource.data.durationSec + 3600)
+          && count(now().struggles, resource.data.struggles, resource.data.struggles + 200);
+        allow delete: if owner(childDoc(child).centreId) || (carer() && resource.data.status != 'done');
       }
 
       match /reviews/{date} {
+        function validReview() {
+          return now().keys().hasOnly(['date', 'summary', 'strengths', 'concerns', 'home', 'author', 'published', 'updatedAt'])
+            && now().date == date && day(date) && now().author == me().name && now().published is bool
+            && text(now().summary, 1, 1000) && text(now().strengths, 0, 1000)
+            && text(now().concerns, 0, 1000) && text(now().home, 0, 1000);
+        }
         allow read: if carer() || (parent() && resource.data.published == true);
-        allow create: if owner(data().centreId)
-          || (carer() && request.resource.data.published == false);
-        allow update: if owner(data().centreId)
-          || (carer() && request.resource.data.published == false && resource.data.published == false);
-        allow delete: if owner(data().centreId);
+        allow create: if validReview() && (owner(childDoc(child).centreId) || (carer() && now().published == false));
+        allow update: if validReview() && (owner(childDoc(child).centreId)
+          || (carer() && now().published == false && resource.data.published == false));
+        allow delete: if owner(childDoc(child).centreId);
       }
+    }
+
+    // Who did what. Written with the action itself, stamped by the server's
+    // clock, read by admins, and never changed by anyone.
+    match /audit/{id} {
+      allow read: if admin();
+      allow create: if active() && now().keys().hasOnly(['by', 'byName', 'role', 'action', 'target', 'detail', 'at'])
+        && now().by == uid() && now().role == me().role && now().role in ['admin', 'therapist']
+        && now().at == request.time && text(now().action, 1, 40) && text(now().target, 1, 80) && text(now().detail, 0, 200);
     }
   }
 }

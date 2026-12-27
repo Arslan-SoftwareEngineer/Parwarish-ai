@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../services/tts_service.dart';
@@ -30,6 +31,10 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
   // Stage 3: Dry (drag towel horizontally across hands)
   // Stage 4: Completed
   int _currentStage = 0;
+
+  /// Hands are wetted first, before the soap stage opens.
+  bool _wet = false;
+  int get _step => _wet ? _currentStage + 1 : 0;
 
   // Soap Stage State
   int _soapPumps = 0;
@@ -89,11 +94,14 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
   }
 
   Future<void> _speakCurrentInstruction() async {
+    if (!mounted) return;
     String text;
-    if (_currentStage == 0) {
+    if (!_wet) {
+      text = _isUrdu ? 'نل کھولیں اور ہاتھ گیلے کریں' : 'Turn on the tap and wet your hands!';
+    } else if (_currentStage == 0) {
       text = _isUrdu
           ? 'صابن لگانے کے لیے ڈسپنسر کو دو بار دبائیں'
-          : 'Tap the soap dispenser 2 times to get rich foam!';
+          : 'Tap the soap 2 times to make foam!';
     } else if (_currentStage == 1) {
       text = _isUrdu
           ? 'ہاتھوں کو اچھی طرح رگڑیں تاکہ جھاگ بن جائے'
@@ -111,7 +119,7 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
   }
 
   void _handleDispenserTap() {
-    if (_currentStage != 0 || _soapPumps >= 2) return;
+    if (!_wet || _currentStage != 0 || _soapPumps >= 2) return;
 
     HapticFeedback.lightImpact();
     _soapDispenseController.forward(from: 0.0);
@@ -175,7 +183,24 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
     }
   }
 
+  void _wetHands() {
+    if (_isWaterRunning) return;
+    HapticFeedback.lightImpact();
+    setState(() => _isWaterRunning = true);
+    _waterFlowController.repeat();
+    Future.delayed(const Duration(milliseconds: 1600), () {
+      if (!mounted) return;
+      _waterFlowController.stop();
+      setState(() {
+        _isWaterRunning = false;
+        _wet = true;
+      });
+      _speakCurrentInstruction();
+    });
+  }
+
   void _toggleWater() {
+    if (!_wet) return _wetHands();
     if (_currentStage != 2) return;
     HapticFeedback.lightImpact();
     setState(() {
@@ -232,13 +257,14 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
   }
 
   Future<void> _completeGame() async {
+    if (!mounted) return;
     _towelFloatController.stop();
     _waterFlowController.stop();
     setState(() {
       _isCompleted = true;
     });
 
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
 
 
     // TTS Celebration praise
@@ -291,7 +317,6 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'ہاتھ دھونے کا مشن' : 'Wash Hands Routine',
-              starsEarned: 50,
               onContinue: () {
                 Navigator.of(context).pop(true);
               },
@@ -301,66 +326,24 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('wash_hands_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF3B82F6).withOpacity(0.12),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.clean_hands_rounded, color: Color(0xFF3B82F6), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'ہاتھ دھونا' : 'Wash Hands',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.volume_up_rounded,
-              color: const Color(0xFF3B82F6),
-            ),
-            onPressed: _speakCurrentInstruction,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildHeader() => GameHeader(
+        title: _isUrdu ? 'ہاتھ دھونا' : 'Wash Hands',
+        icon: Icons.clean_hands_rounded,
+        color: const Color(0xFF3B82F6),
+        onSpeak: _speakCurrentInstruction,
+      );
 
   Widget _buildInstructionCard() {
     String text;
     IconData icon;
-    if (_currentStage == 0) {
-      text = _isUrdu ? 'صابن کے لیے ڈسپنسر پر ۲ بار ٹیپ کریں' : 'Tap soap dispenser 2 times';
+    if (!_wet) {
+      text = _isUrdu ? 'نل دبائیں اور ہاتھ گیلے کریں' : 'Tap the tap to wet your hands';
+      icon = Icons.water_drop_rounded;
+    } else if (_currentStage == 0) {
+      text = _isUrdu ? 'صابن کے لیے ڈسپنسر پر ۲ بار ٹیپ کریں' : 'Tap the soap 2 times';
       icon = Icons.soap_rounded;
     } else if (_currentStage == 1) {
-      text = _isUrdu ? 'ہاتھوں کو اچھی طرح رگڑیں (Scrub)' : 'Rub hands together to make foam';
+      text = _isUrdu ? 'ہاتھوں کو اچھی طرح رگڑیں' : 'Rub hands together to make foam';
       icon = Icons.waves_rounded;
     } else if (_currentStage == 2) {
       text = _isUrdu ? 'نل کھولیں اور پانی سے دھوئیں' : 'Turn tap on and rinse bubbles';
@@ -403,7 +386,7 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
           ),
         ],
       ),
-    ).animate(key: ValueKey(_currentStage)).fadeIn(duration: 300.ms).slideY(begin: -0.2, end: 0);
+    ).animate(key: ValueKey(_step)).fadeIn(duration: 300.ms).slideY(begin: -0.2, end: 0);
   }
 
   Widget _buildBathroomSinkScene() {
@@ -1010,6 +993,7 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
 
   Widget _buildStageProgressBar() {
     final stages = [
+      {'label': _isUrdu ? 'گیلے' : 'Wet', 'icon': Icons.water_drop_outlined},
       {'label': _isUrdu ? 'صابن' : 'Soap', 'icon': Icons.soap_rounded},
       {'label': _isUrdu ? 'رگڑنا' : 'Scrub', 'icon': Icons.waves_rounded},
       {'label': _isUrdu ? 'دھونا' : 'Rinse', 'icon': Icons.water_drop_rounded},
@@ -1033,8 +1017,8 @@ class _WashHandsGameState extends State<WashHandsGame> with TickerProviderStateM
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: List.generate(stages.length, (idx) {
-          final isDone = idx < _currentStage;
-          final isCurrent = idx == _currentStage;
+          final isDone = idx < _step;
+          final isCurrent = idx == _step;
           final color = isDone
               ? AppTheme.mintGreen
               : (isCurrent ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1));

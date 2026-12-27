@@ -1,619 +1,271 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:video_player/video_player.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:camera/camera.dart';
+import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:video_player/video_player.dart';
+import '../../services/tts_service.dart';
 import '../../theme/app_theme.dart';
+import '../../ui/kit.dart';
 import '../../widgets/celebration_overlay.dart';
 
+/// An activity done away from a game: the app says what to do, shows the
+/// grown-up a tip, and helps with a mirror, a microphone or a breathing guide.
 class LessonScreen extends StatefulWidget {
-  final String lessonTitle;
-  final String videoUrl;
-  final String englishPrompt;
-  final String urduPrompt;
-  final String interactionType; // 'voice', 'camera', 'breathe'
+  const LessonScreen({super.key, required this.title, required this.prompt, required this.isUrdu, this.tip = '', this.kind = 'practise', this.videoUrl = ''});
+  final String title, prompt, tip, videoUrl;
+
+  /// practise | camera | voice | breathe
+  final String kind;
   final bool isUrdu;
-
-  const LessonScreen({
-    super.key,
-    required this.lessonTitle,
-    required this.videoUrl,
-    required this.englishPrompt,
-    required this.urduPrompt,
-    required this.interactionType,
-    required this.isUrdu,
-  });
-
   @override
   State<LessonScreen> createState() => _LessonScreenState();
 }
 
-class _LessonScreenState extends State<LessonScreen> {
-  // Video Player
-  VideoPlayerController? _videoController;
-  bool _isVideoInitialized = false;
-  bool _hasPromptRevealed = false;
-
-  // TTS
-  final FlutterTts _flutterTts = FlutterTts();
-
-  // Camera Sensor
-  CameraController? _cameraController;
-  bool _isCameraInitialized = false;
-
-  // Speech to text
-  final SpeechToText _speechToText = SpeechToText();
-  bool _isSpeechInitialized = false;
-  bool _isListening = false;
-  String _recognizedWords = '';
-
-  // Telemetry & Frustration tracking
-  int _struggleCount = 0;
-  final Stopwatch _sessionStopwatch = Stopwatch();
+class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver {
+  VideoPlayerController? _video;
+  CameraController? _camera;
+  final _speech = SpeechToText();
+  bool _listening = false, _done = false, _cameraRefused = false;
+  String _heard = '';
 
   @override
   void initState() {
     super.initState();
-    _sessionStopwatch.start();
-    _initTts();
-    _initVideo();
-
-    if (widget.interactionType == 'camera') {
-      _initCamera();
-    } else {
-      _initSpeech();
-    }
+    WidgetsBinding.instance.addObserver(this);
+    _startVideo();
+    if (widget.kind == 'camera') _startCamera();
   }
 
   @override
   void dispose() {
-    _sessionStopwatch.stop();
-    _videoController?.removeListener(_videoListener);
-    _videoController?.dispose();
-    _cameraController?.dispose();
-    _speechToText.stop();
-    _flutterTts.stop();
+    WidgetsBinding.instance.removeObserver(this);
+    _video?.dispose();
+    _camera?.dispose();
+    _speech.cancel();
+    TtsService.instance.stop();
     super.dispose();
   }
 
-  Future<void> _initTts() async {
-    try {
-      await _flutterTts.setPitch(1.2);
-      await _flutterTts.setSpeechRate(0.45);
-      await _flutterTts.setLanguage(widget.isUrdu ? "ur-PK" : "en-US");
-    } catch (e) {
-      debugPrint('TTS config warning: $e');
-    }
-  }
-
-  Future<void> _initVideo() async {
-    if (widget.videoUrl.isEmpty) {
-      _hasPromptRevealed = true;
-      _speakPrompt();
+  /// The camera and microphone never keep running in the background.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (widget.kind == 'camera' && _camera == null && !_cameraRefused) _startCamera();
       return;
     }
+    _video?.pause();
+    TtsService.instance.stop();
+    if (_listening) {
+      _speech.cancel();
+      setState(() => _listening = false);
+    }
+    final camera = _camera;
+    if (camera != null) {
+      setState(() => _camera = null);
+      camera.dispose();
+    }
+  }
+
+  void _say() => TtsService.instance.speak(widget.prompt, langCode: widget.isUrdu ? 'ur' : 'en');
+
+  Future<void> _startVideo() async {
+    final uri = Uri.tryParse(widget.videoUrl);
+    // Only play from secure addresses.
+    if (uri == null || uri.scheme != 'https') return _say();
+    final v = VideoPlayerController.networkUrl(uri);
     try {
-      _videoController = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl));
-      await _videoController!.initialize();
-      if (mounted) {
-        setState(() => _isVideoInitialized = true);
-        _videoController!.play();
-        _videoController!.addListener(_videoListener);
-      }
+      await v.initialize();
+      if (!mounted) return await v.dispose();
+      setState(() => _video = v);
+      await v.play();
     } catch (e) {
-      debugPrint('Video init warning: $e');
-      // If video fails or in headless test environment, directly reveal prompt
-      if (mounted) {
-        setState(() {
-          _hasPromptRevealed = true;
-        });
-        _speakPrompt();
-      }
+      debugPrint('Video skipped: $e');
+      await v.dispose();
+      if (mounted) _say();
     }
   }
 
-  void _videoListener() {
-    if (_videoController != null && _videoController!.value.isInitialized) {
-      if (_videoController!.value.position >= _videoController!.value.duration &&
-          !_hasPromptRevealed) {
-        setState(() {
-          _hasPromptRevealed = true;
-        });
-        _speakPrompt();
-      }
-    }
-  }
-
-  Future<void> _speakPrompt() async {
+  /// Works as a mirror. Nothing is recorded or saved, and sound is off.
+  Future<void> _startCamera() async {
     try {
-      final promptText = widget.isUrdu ? widget.urduPrompt : widget.englishPrompt;
-      _flutterTts.speak(promptText);
+      final all = await availableCameras();
+      final front = all.where((c) => c.lensDirection == CameraLensDirection.front).firstOrNull ?? all.first;
+      final c = CameraController(front, ResolutionPreset.medium, enableAudio: false);
+      await c.initialize();
+      if (!mounted) return await c.dispose();
+      setState(() => _camera = c);
     } catch (e) {
-      debugPrint('TTS speak error: $e');
+      debugPrint('Camera not available: $e');
+      if (mounted) setState(() => _cameraRefused = true);
     }
   }
 
-  Future<void> _initCamera() async {
+  Future<void> _listen() async {
+    if (_listening) {
+      await _speech.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+    TtsService.instance.stop();
+    var ready = false;
     try {
-      final cameras = await availableCameras();
-      if (cameras.isNotEmpty) {
-        final frontCamera = cameras.firstWhere(
-          (c) => c.lensDirection == CameraLensDirection.front,
-          orElse: () => cameras.first,
-        );
-        _cameraController = CameraController(frontCamera, ResolutionPreset.medium);
-        await _cameraController!.initialize();
-        if (mounted) {
-          setState(() => _isCameraInitialized = true);
-        }
-      }
-    } catch (e) {
-      debugPrint('Camera sensor init warning: $e');
-    }
-  }
-
-  Future<void> _initSpeech() async {
-    try {
-      final available = await _speechToText.initialize();
-      if (mounted) {
-        setState(() => _isSpeechInitialized = available);
-      }
-    } catch (e) {
-      debugPrint('SpeechToText init warning: $e');
-    }
-  }
-
-  Future<void> _toggleSpeechListening() async {
-    if (_isListening) {
-      await _speechToText.stop();
-      setState(() => _isListening = false);
-    } else {
-      if (_isSpeechInitialized) {
-        setState(() => _isListening = true);
-        await _speechToText.listen(
-          localeId: widget.isUrdu ? 'ur_PK' : 'en_US',
-          onResult: (result) {
-            if (mounted) {
-              setState(() {
-                _recognizedWords = result.recognizedWords;
-              });
-            }
-            if (result.recognizedWords.isNotEmpty || result.confidence > 0.3) {
-              _completeLesson();
-            }
-          },
-        );
-      } else {
-        // Fallback for tests/environments without audio input
-        _completeLesson();
-      }
-    }
-  }
-
-  // BR-08: a tap outside the controls counts as one struggle.
-  void _onBackgroundTap() {
-    _struggleCount++;
-    ActivityResult.struggles = _struggleCount;
-  }
-
-  // Completion sequence
-  Future<void> _completeLesson() async {
-    _sessionStopwatch.stop();
-
-    // 1. TTS speaks praise
-    try {
-      _flutterTts.speak(widget.isUrdu ? "شاباش!" : "Great Job!");
-    } catch (_) {}
-
-    ActivityResult.completed = true;
-    ActivityResult.struggles = _struggleCount;
-
-    // 3. Show celebratory dialog with star animation and pop true
-    if (mounted) {
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 90,
-                height: 90,
-                decoration: const BoxDecoration(
-                  gradient: AppTheme.orangePinkGradient,
-                  shape: BoxShape.circle,
-                ),
-                child: const Center(
-                  child: Icon(Icons.star_rounded, size: 54, color: Colors.white),
-                ),
-              )
-                  .animate()
-                  .scale(duration: 500.ms, curve: Curves.elasticOut)
-                  .shimmer(delay: 400.ms, duration: 1200.ms),
-              const SizedBox(height: 18),
-              Text(
-                widget.isUrdu ? "شاباش!" : "Great Job!",
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w900,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                widget.isUrdu
-                    ? "آپ نے کامیابی کے ساتھ یہ سرگرمی مکمل کی ہے!"
-                    : "You successfully completed this quest!",
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                key: const Key('celebration_done_btn'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.success,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-                ),
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                },
-                child: Text(
-                  widget.isUrdu ? "جاری رکھیں" : "Continue",
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+      ready = await _speech.initialize(
+        onStatus: (s) {
+          if (mounted && s != 'listening') setState(() => _listening = false);
+        },
+        onError: (_) {
+          if (mounted) setState(() => _listening = false);
+        },
       );
-
-      if (mounted) {
-        Navigator.of(context).pop(true);
-      }
+    } catch (e) {
+      debugPrint('Speech not available: $e');
     }
+    if (!mounted) return;
+    if (!ready) return toast(tr('The microphone is not available. Say it out loud, then press “I did it”.', 'مائیک دستیاب نہیں۔ اونچا بولیں، پھر ”ہو گیا“ دبائیں۔'), Toast.info);
+    setState(() {
+      _listening = true;
+      _heard = '';
+    });
+    await _speech.listen(
+      onResult: (r) {
+        if (!mounted) return;
+        setState(() {
+          _heard = r.recognizedWords;
+          if (r.finalResult) _listening = false;
+        });
+      },
+      listenOptions: SpeechListenOptions(localeId: widget.isUrdu ? 'ur_PK' : 'en_US', listenFor: const Duration(seconds: 15), pauseFor: const Duration(seconds: 4)),
+    );
+  }
+
+  void _finish() {
+    if (_done) return;
+    _speech.cancel();
+    _video?.pause();
+    setState(() {
+      _listening = false;
+      _done = true;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final video = _video;
     return Scaffold(
-      backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 1,
-        shadowColor: Colors.black.withOpacity(0.04),
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: AppTheme.textPrimary),
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-        title: Text(
-          widget.lessonTitle,
-          style: const TextStyle(
-            color: AppTheme.textPrimary,
-            fontWeight: FontWeight.w900,
-            fontSize: 18,
-          ),
-        ),
-        actions: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-            decoration: BoxDecoration(
-              color: AppTheme.childTint,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              widget.interactionType.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.childPrimary,
-              ),
-            ),
-          ),
-        ],
-      ),
-      // Wrap scaffold body in GestureDetector to track frustrational taps outside controls
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _onBackgroundTap,
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 1. Video Player Container
-                if (widget.videoUrl.isNotEmpty)
-                Container(
-                  height: 220,
-                  decoration: BoxDecoration(
-                    color: Colors.black,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.12),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
-                    child: _isVideoInitialized && _videoController != null
-                        ? AspectRatio(
-                            aspectRatio: _videoController!.value.aspectRatio,
-                            child: VideoPlayer(_videoController!),
-                          )
-                        : Container(
-                            color: AppTheme.textPrimary,
-                            child: Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.play_circle_fill_rounded,
-                                      size: 56, color: Colors.white70),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    widget.lessonTitle,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  TextButton(
-                                    key: const Key('skip_video_btn'),
-                                    onPressed: () {
-                                      setState(() => _hasPromptRevealed = true);
-                                      _speakPrompt();
-                                    },
-                                    child: Text(
-                                      widget.isUrdu ? 'پریکٹس شروع کریں' : 'Start Practice',
-                                      style: const TextStyle(color: AppTheme.electricBlue),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                // 2. AI Prompt Card (Revealed when position >= duration or on click)
-                if (_hasPromptRevealed)
-                  Container(
-                    key: const Key('prompt_card'),
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: AppTheme.childPrimary, width: 1.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.childPrimary.withOpacity(0.1),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.volume_up_rounded,
-                              color: AppTheme.childPrimary, size: 28),
-                          onPressed: _speakPrompt,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.isUrdu ? 'آپ کی باری ہے!' : 'Your Turn!',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.childPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                widget.isUrdu ? widget.urduPrompt : widget.englishPrompt,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.1, end: 0)
-                else
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: () {
-                        setState(() => _hasPromptRevealed = true);
-                        _speakPrompt();
-                      },
-                      icon: const Icon(Icons.touch_app_rounded),
-                      label: Text(widget.isUrdu ? 'پرامپٹ دیکھیں' : 'Reveal Interaction Prompt'),
-                    ),
-                  ),
-
-                const SizedBox(height: 24),
-
-                // 3. Hardware Sensor Interaction Section
-                if (widget.interactionType == 'camera')
-                  _buildCameraSensorSection()
-                else
-                  _buildVoiceOrBreatheSensorSection(),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Camera Sensor UI with Circular Clip
-  Widget _buildCameraSensorSection() {
-    return Column(
-      children: [
-        Center(
-          child: ClipOval(
-            child: SizedBox(
-              width: 220,
-              height: 220,
-              child: _isCameraInitialized && _cameraController != null
-                  ? CameraPreview(_cameraController!)
-                  : Container(
-                      decoration: const BoxDecoration(
-                        gradient: AppTheme.orangePinkGradient,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.face_retouching_natural_rounded,
-                          size: 72,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        ElevatedButton.icon(
-          key: const Key('smile_complete_btn'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.rewardAccentDeep,
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            elevation: 4,
-          ),
-          onPressed: _completeLesson,
-          icon: const Icon(Icons.sentiment_very_satisfied_rounded, color: Colors.white, size: 26),
-          label: Text(
-            widget.isUrdu ? 'مسکرائیں!' : 'I am Smiling!',
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Voice / Breathe Sensor UI
-  Widget _buildVoiceOrBreatheSensorSection() {
-    final isBreathe = widget.interactionType == 'breathe';
-    final primaryColor = isBreathe ? AppTheme.success : AppTheme.electricBlue;
-
-    return Column(
-      children: [
+      appBar: AppBar(leading: IconButton(tooltip: tr('Close', 'بند کریں'), icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(context)), title: Text(widget.title)),
+      body: Stack(children: [
+        // BR-08: a tap outside the controls counts as one extra try.
         GestureDetector(
-          key: const Key('mic_toggle_btn'),
-          onTap: _toggleSpeechListening,
-          child: Container(
-            width: 140,
-            height: 140,
-            decoration: BoxDecoration(
-              gradient: isBreathe ? AppTheme.greenMintGradient : AppTheme.blueCyanGradient,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: primaryColor.withOpacity(0.35),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Icon(
-                _isListening
-                    ? Icons.mic_rounded
-                    : (isBreathe ? Icons.air_rounded : Icons.mic_none_rounded),
-                size: 58,
-                color: Colors.white,
+          behavior: HitTestBehavior.opaque,
+          onTap: ActivityResult.miss,
+          child: PageBody(maxWidth: 560, children: [
+            if (video != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: ClipRRect(borderRadius: BorderRadius.circular(24), child: AspectRatio(aspectRatio: video.value.aspectRatio, child: VideoPlayer(video))),
               ),
+            Panel(
+              radius: 26,
+              padding: const EdgeInsets.fromLTRB(22, 22, 14, 22),
+              child: Row(children: [
+                Expanded(child: Text(widget.prompt, style: t.headlineSmall)),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(tooltip: tr('Hear it again', 'دوبارہ سنیں'), iconSize: 30, onPressed: _say, icon: const Icon(Icons.volume_up_rounded)),
+              ]),
             ),
-          ),
-        )
-            .animate(target: _isListening ? 1 : 0)
-            .scale(begin: const Offset(1, 1), end: const Offset(1.15, 1.15), duration: 600.ms),
-
-        const SizedBox(height: 16),
-
-        Text(
-          _isListening
-              ? (widget.isUrdu ? 'سن رہے ہیں...' : 'Listening...')
-              : (widget.isUrdu ? 'مائیکروفون دبائیں اور بولیں' : 'Tap to speak or complete'),
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-            color: primaryColor,
-          ),
+            const SizedBox(height: 10),
+            switch (widget.kind) {
+              'camera' => _mirror(),
+              'voice' => _microphone(t),
+              'breathe' => const _BreathingBubble(),
+              _ => const Center(child: Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Text('🤝', style: TextStyle(fontSize: 96)))),
+            },
+            if (widget.tip.isNotEmpty) Notice(widget.tip, title: tr('For the grown-up', 'بڑوں کے لیے'), icon: Icons.lightbulb_outline_rounded, tone: Tone.wait),
+            const SizedBox(height: 14),
+            column(FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 64), textStyle: t.titleLarge),
+              onPressed: _finish,
+              icon: const Icon(Icons.star_rounded, size: 28),
+              label: Text(tr('I did it!', 'ہو گیا!')),
+            )),
+          ]),
         ),
-
-        if (_recognizedWords.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              '"$_recognizedWords"',
-              style: const TextStyle(
-                fontStyle: FontStyle.italic,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-
-        const SizedBox(height: 20),
-
-        ElevatedButton(
-          key: const Key('manual_complete_btn'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: primaryColor,
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          ),
-          onPressed: _completeLesson,
-          child: Text(
-            widget.isUrdu ? 'سبق مکمل ہوا' : 'Mark Lesson Done',
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
+        if (_done) Positioned.fill(child: CelebrationOverlay(moduleTitle: widget.title, onContinue: () => Navigator.pop(context, true))),
+      ]),
     );
   }
+
+  Widget _mirror() {
+    final c = _camera;
+    if (_cameraRefused) return Notice(tr('The camera is off. You can use a real mirror instead.', 'کیمرہ بند ہے۔ آپ اصلی آئینہ استعمال کر سکتے ہیں۔'), icon: Icons.no_photography_outlined);
+    return Center(
+      child: Container(
+        width: 250,
+        height: 250,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).colorScheme.primaryContainer, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 10), boxShadow: Brand.shadow(context, raised: true)),
+        clipBehavior: Clip.antiAlias,
+        child: c == null
+            ? const Center(child: CircularProgressIndicator())
+            : FittedBox(fit: BoxFit.cover, child: SizedBox(width: 250, height: 250 * (c.value.aspectRatio > 1 ? c.value.aspectRatio : 1 / c.value.aspectRatio), child: CameraPreview(c))),
+      ),
+    );
+  }
+
+  Widget _microphone(TextTheme t) => Column(children: [
+        Semantics(
+          button: true,
+          label: tr('Speak', 'بولیں'),
+          child: GestureDetector(
+            onTap: _listen,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              width: _listening ? 164 : 148,
+              height: _listening ? 164 : 148,
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: AppTheme.blueCyanGradient, boxShadow: Brand.shadow(context, raised: true)),
+              child: Icon(_listening ? Icons.hearing_rounded : Icons.mic_rounded, size: 62, color: Colors.white),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(_listening ? tr('Listening…', 'سن رہے ہیں…') : (_heard.isEmpty ? tr('Tap and speak', 'دبائیں اور بولیں') : '${tr('I heard', 'میں نے سنا')}: “$_heard”'), textAlign: TextAlign.center, style: t.titleMedium),
+      ]);
+}
+
+/// Grows for a breath in and shrinks for a longer breath out.
+class _BreathingBubble extends StatefulWidget {
+  const _BreathingBubble();
+  @override
+  State<_BreathingBubble> createState() => _BreathingBubbleState();
+}
+
+class _BreathingBubbleState extends State<_BreathingBubble> with SingleTickerProviderStateMixin {
+  late final _breath = AnimationController(vsync: this, duration: const Duration(seconds: 4), reverseDuration: const Duration(seconds: 6))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 270,
+        child: Center(
+          child: AnimatedBuilder(
+            animation: _breath,
+            builder: (context, _) {
+              final size = 140 + 110 * Curves.easeInOut.transform(_breath.value);
+              final into = _breath.status == AnimationStatus.forward;
+              return Container(
+                width: size,
+                height: size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, gradient: AppTheme.greenMintGradient, boxShadow: Brand.shadow(context, raised: true)),
+                child: Text(into ? tr('Breathe in', 'سانس لیں') : tr('Breathe out', 'سانس چھوڑیں'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
+              );
+            },
+          ),
+        ),
+      );
 }

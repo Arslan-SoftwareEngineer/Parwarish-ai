@@ -28,6 +28,7 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
   final List<String> _wornClothes = [];
   final Set<int> _fastenedButtons = {};
   double _zipProgress = 0.0;
+  static const _pictures = {'socks': '🧦', 'pants': '👖', 'shirt': '👕', 'coat': '🧥', 'shoes': '👟'};
   final Set<int> _fastenedSnaps = {};
   String? _gentleHint;
   bool _isCompleted = false;
@@ -57,6 +58,7 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
   }
 
   Future<void> _speakPrompt() async {
+    if (!mounted) return;
     final promptsEn = [
       'Let\'s get dressed in order! Socks, Pants, Shirt, Coat, and Shoes!',
       'Tap all 3 shirt buttons to button up!',
@@ -99,6 +101,7 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
       }
     } else {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       setState(() {
         _gentleHint = _isUrdu
             ? 'اگلا قدم: ${expected['ur']}'
@@ -147,7 +150,7 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
 
   void _onTapSnap(int idx) {
     if (_isCompleted || _stageIndex != 3) return;
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     setState(() => _fastenedSnaps.add(idx));
     if (_fastenedSnaps.length >= 2) {
       TtsService.instance.speak(
@@ -159,14 +162,15 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
   }
 
   Future<void> _completeGame() async {
+    if (!mounted) return;
     setState(() => _isCompleted = true);
   }
 
   @override
   Widget build(BuildContext context) {
     return CurriculumGameScaffold(
-      title: _isUrdu ? 'کپڑے پہنیں اور بٹن لگائیں' : 'Dress Up & Fasteners Pro',
-      categoryLabel: _isUrdu ? 'روزمرہ عادات • خود اعتمادی' : 'Daily Habits • Self-Help Skills',
+      title: _isUrdu ? 'کپڑے پہنیں اور بٹن لگائیں' : 'Dress Up & Buttons',
+      categoryLabel: _isUrdu ? 'روزمرہ عادات' : 'Daily Habits',
       currentRound: _stageIndex + 1,
       totalRounds: 4,
       accentColor: const Color(0xFF10B981),
@@ -235,7 +239,7 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
                     ),
                     child: Row(
                       children: [
-                        Icon(item['icon'] as IconData, color: color, size: 30),
+                        Text(_pictures[id]!, style: const TextStyle(fontSize: 32)),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Text(
@@ -282,13 +286,15 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
                       icon: Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded),
                       label: Text(
                         done
-                            ? (_isUrdu ? 'بٹن ${idx + 1} بند!' : 'Button ${idx + 1} Fastened!')
-                            : (_isUrdu ? 'بٹن ${idx + 1} دبائیں' : 'Button ${idx + 1} — Tap to Fasten'),
+                            ? (_isUrdu ? 'بٹن ${idx + 1} بند!' : 'Button ${idx + 1} closed!')
+                            : (_isUrdu ? 'بٹن ${idx + 1} دبائیں' : 'Button ${idx + 1}: tap to close'),
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: done ? AppTheme.success : AppTheme.childPrimary,
                         foregroundColor: Colors.white,
+                        disabledBackgroundColor: AppTheme.success,
+                        disabledForegroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                       ),
                     ),
@@ -310,7 +316,7 @@ class _GettingDressedFastenersGameState extends State<GettingDressedFastenersGam
           ),
           child: Column(
             children: [
-              const Icon(Icons.dry_cleaning_rounded, size: 64, color: Color(0xFFF59E0B)),
+              const Text('🧥', style: TextStyle(fontSize: 64)),
               const SizedBox(height: 14),
               Text(
                 _isUrdu ? 'زپ کو دائیں طرف کھینچ کر بند کریں!' : 'Slide the Zipper All the Way Up!',

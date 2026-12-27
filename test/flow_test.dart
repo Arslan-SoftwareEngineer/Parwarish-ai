@@ -144,7 +144,7 @@ void main() {
 
   test('turning off staff removes their children and sessions', () async {
     final child = await enrol(staffIds: [staff]);
-    await repo.addShift(staffId: staff, staffName: 'H', childId: child, childName: 'Ali', weekday: 1, start: 540, end: 600);
+    await repo.saveShift(staffId: staff, staffName: 'H', childId: child, childName: 'Ali', weekday: 1, start: 540, end: 600);
     await repo.setStaffActive(staff, false);
     expect((await store.get('children/$child'))!['staffIds'], isEmpty);
     expect(await repo.shifts(therapist).first, isEmpty);
@@ -154,7 +154,7 @@ void main() {
 
   test('schedule refuses clashes and bad times', () async {
     final child = await enrol();
-    Future<void> add(String who, int a, int b, {String kid = ''}) => repo.addShift(staffId: who, staffName: who, childId: kid, childName: 'Ali', weekday: 2, start: a, end: b);
+    Future<void> add(String who, int a, int b, {String kid = ''}) => repo.saveShift(staffId: who, staffName: who, childId: kid, childName: 'Ali', weekday: 2, start: a, end: b);
     await add('s1', 540, 600, kid: child);
     await add('s1', 600, 660);
     await expectLater(add('s1', 570, 630), denied('already booked'));
@@ -195,11 +195,125 @@ void main() {
     await repo.setUserStatus(therapist, false);
     await as('t@x.pk');
     await expectLater(repo.myCentreId(), denied('permission'));
+    await as('admin@x.pk');
+    await expectLater(repo.setUserStatus('admin', false), denied('own account'));
   });
 
   test('wrong password and duplicate account are refused', () async {
     await expectLater(auth.signIn('p@x.pk', 'bad'), denied('incorrect'));
     await expectLater(auth.signIn('nobody@x.pk', 'bad'), denied('incorrect'));
     await expectLater(auth.signUp('P@X.pk', 'Pass1234'), denied('already exists'));
+  });
+
+  test('approval is all or nothing', () async {
+    await as('p@x.pk');
+    await repo.sendRequest(centreId: therapist, childName: 'Ali', dob: DateTime(2020, 1, 1));
+    final id = (await store.list('requests')).single['id'];
+    await as('t@x.pk');
+    store.failNext = true;
+    await expectLater(repo.approveRequest(id, level: 'Mild'), denied('Could not save'));
+    expect(await store.list('children'), isEmpty);
+    expect((await store.get('requests/$id'))!['status'], 'pending');
+    await repo.approveRequest(id, level: 'Mild');
+    expect((await store.list('children')).length, 1);
+  });
+
+  test('link codes expire and can be renewed', () async {
+    await as('t@x.pk');
+    final old = await repo.addChildWithParent(childName: 'Sara', dob: DateTime(2021, 1, 1), level: 'Mild', parentName: 'Mum', parentPhone: '03331234567');
+    now = now.add(const Duration(days: 15));
+    await as('p@x.pk');
+    await expectLater(repo.claimChild(old), denied('expired'));
+    await as('t@x.pk');
+    final child = (await store.list('children')).single['id'];
+    final fresh = await repo.renewCode(child);
+    await as('p@x.pk');
+    await expectLater(repo.claimChild(old), denied('not valid'));
+    await repo.claimChild(fresh);
+    await as('t@x.pk');
+    await expectLater(repo.renewCode(child), denied('already linked'));
+  });
+
+  test('a parent cannot send endless or repeated requests', () async {
+    await enrol();
+    await as('p@x.pk');
+    Future<void> send(String name) => repo.sendRequest(centreId: therapist, childName: name, dob: DateTime(2020, 1, 1));
+    await expectLater(send('ali '), denied('already enrolled'));
+    for (final n in ['Bilal', 'Sana', 'Omar', 'Hina', 'Zain']) {
+      await send(n);
+    }
+    await expectLater(send('Noor'), denied('waiting'));
+  });
+
+  test('removing a child clears their sessions and tells the parent', () async {
+    final child = await enrol(staffIds: [staff]);
+    await repo.assign(child, [game], start: now, slot: 'morning', days: 30);
+    await repo.saveShift(staffId: staff, staffName: 'H', childId: child, childName: 'Ali', weekday: 1, start: 540, end: 600);
+    await repo.removeChild(child);
+    expect(await store.list('children/$child/tasks'), isEmpty);
+    expect(await repo.shifts(therapist).first, isEmpty);
+    await as('p@x.pk');
+    expect((await repo.notes().first).map((n) => n['title']), contains('Profile removed'));
+  });
+
+  test('a suspended centre stops the therapist and the staff', () async {
+    final child = await enrol(staffIds: [staff]);
+    await as('admin@x.pk');
+    await repo.decideVerification(therapist, approve: false, reason: 'Expired');
+    for (final who in ['t@x.pk', 's@x.pk']) {
+      await as(who);
+      await expectLater(repo.assign(child, [game], start: now, slot: 'morning'), denied());
+    }
+    await as('admin@x.pk');
+    expect((await repo.auditLog().first).map((e) => e['action']), containsAll(['centre_suspended', 'request_approved']));
+  });
+
+  test('invitations: own email, a parent with children, decline', () async {
+    await as('t@x.pk');
+    Future<void> invite(String email) => repo.inviteStaff(name: 'New Aide', email: email, phone: '03001234567', title: 'Aide');
+    await expectLater(invite('T@x.pk'), denied('your own'));
+    await enrol();
+    await invite('p@x.pk');
+    await invite('q@x.pk');
+    await as('p@x.pk');
+    await expectLater(repo.acceptStaffInvite(), denied('already follows a child'));
+    await as('q@x.pk');
+    await repo.declineStaffInvite();
+    expect(await repo.acceptStaffInvite(), isFalse);
+  });
+
+  test('profile and password changes follow the rules', () async {
+    await as('t@x.pk');
+    await expectLater(repo.updateProfile(name: 'Someone Else', phone: '03001234567'), denied('verified'));
+    await repo.updateProfile(phone: '03007654321');
+    await as('p@x.pk');
+    await repo.updateProfile(name: 'Ayesha Khan', phone: '03007654321');
+    expect((await repo.profile())!['name'], 'Ayesha Khan');
+    await expectLater(repo.changePassword('wrong', 'River7stone'), denied('incorrect'));
+    await expectLater(repo.changePassword('Pass1234', 'short'), denied('8 characters'));
+    await repo.changePassword('Pass1234', 'River7stone');
+    await expectLater(auth.signIn('p@x.pk', 'Pass1234'), denied());
+    await auth.signIn('p@x.pk', 'River7stone');
+  });
+
+  test('sessions can be edited without clashing with themselves', () async {
+    final child = await enrol();
+    Future<void> save(int a, int b, {String? id}) => repo.saveShift(id: id, staffId: 's1', staffName: 'S', childId: child, childName: 'Ali', weekday: 3, start: a, end: b);
+    await save(540, 600);
+    final id = (await repo.shifts(therapist).first).single['id'];
+    await save(550, 610, id: id);
+    expect((await repo.shifts(therapist).first).single['start'], 550);
+    await expectLater(save(560, 620), denied('already booked'));
+    await expectLater(save(700, 705), denied('10 minutes'));
+  });
+
+  test('assigning is limited and practice time is capped', () async {
+    final child = await enrol();
+    await expectLater(repo.assign(child, Activity.games(), start: now, slot: 'morning', days: 30), denied('more than 200'));
+    await repo.assign(child, [game], start: now, slot: 'morning');
+    final id = (await repo.tasks(child).first).single['id'];
+    await repo.completeTask(child, id, seconds: 90000, struggles: 5000);
+    final t = (await repo.tasks(child).first).single;
+    expect((t['durationSec'], t['struggles']), (3600, 200));
   });
 }

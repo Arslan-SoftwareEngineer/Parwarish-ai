@@ -2,429 +2,266 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import '../services/theme_service.dart';
 
-class AppTheme {
-  // ===========================================================
-  // "Calm Lagoon" palette — one continuous teal theme.
-  // Child side anchors on soft teal, parent side on deep teal.
-  // Peach is the single warm accent, used ONLY for rewards,
-  // streaks, badges, progress bars and pet mood.
-  // ===========================================================
+/// Design tokens. Colours come from the logo: teal and violet hands around an
+/// amber heart, with a green leaf. Everything visual is built from these.
+class Brand {
+  Brand._();
 
-  // Child side
-  static const Color childPrimary = Color(0xFF6C7FD8);
-  static const Color childPrimaryLight = Color(0xFF9AA8E8);
-  static const Color childPrimaryDark = Color(0xFF4A5BB0);
-  static const Color childTint = Color(0xFFE6E9FA);
-  static const Color childBackground = Color(0xFFFAF7F2);
+  static const teal = Color(0xFF0F7C7C);
+  static const tealDeep = Color(0xFF0A5659);
+  static const violet = Color(0xFF6558C4);
+  static const amber = Color(0xFFF0A03C);
+  static const amberDeep = Color(0xFFB86A12);
+  static const leaf = Color(0xFF2F855A);
+  static const coral = Color(0xFFBF4A3F);
 
-  // Parent side
-  static const Color parentPrimary = Color(0xFF3F4C8C);
-  static const Color parentPrimaryDark = Color(0xFF2E3868);
-  static const Color parentTint = Color(0xFFE3E5F3);
-  static const Color parentBackground = Color(0xFFF7F5F1);
+  static const ink = Color(0xFF14262E);
+  static const inkSoft = Color(0xFF50646D);
+  static const page = Color(0xFFF2F7F8);
+  static const line = Color(0xFFDCE6E9);
+  static const pageDark = Color(0xFF0D1619);
+  static const cardDark = Color(0xFF162327);
+  static const lineDark = Color(0xFF2A3B41);
 
-  // Warm reward accent (rewards, streaks, badges, progress, pet mood)
-  static const Color rewardAccent = Color(0xFFF4A261);
-  static const Color rewardAccentDeep = Color(0xFFDD8441);
-  static const Color rewardAccentLight = Color(0xFFFCE3C9);
-  static const Color rewardAccentSoft = Color(0xFFFEF4E9);
-  static const Color onRewardAccent = Color(0xFF3A2010);
+  static const radiusM = 16.0, radiusL = 24.0;
 
-  // Success (soft teal-green) and gentle alert (no strong red)
-  static const Color success = Color(0xFF5E9E7E);
-  static const Color successDark = Color(0xFF3C6E55);
-  static const Color successLight = Color(0xFFE8F3EC);
-  static const Color successBorder = Color(0xFFC5E0D0);
-  static const Color gentleAlert = Color(0xFFC9655C);
-  static const Color gentleAlertLight = Color(0xFFFBEDEA);
+  static LinearGradient hero(ColorScheme cs) => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: cs.brightness == Brightness.dark
+            ? [Color.lerp(cs.primary, Colors.black, .62)!, Color.lerp(violet, Colors.black, .55)!]
+            : [Color.lerp(cs.primary, Colors.black, .12)!, Color.lerp(cs.primary, violet, .72)!],
+      );
 
-  // Neutral borders
-  static const Color borderSoft = Color(0xFFE2DFEA);
-  static const Color mutedSurface = Color(0xFFEFEDF5);
-
-  // Light Palette
-  static const Color scaffoldBackground = childBackground;
-  static const Color cardSurface = Colors.white;
-  static const Color textPrimary = Color(0xFF232845);
-  static const Color textSecondary = Color(0xFF5D6280);
-  static const Color textLight = Color(0xFF8E93AD);
-
-  // Dark Palette (same hues adapted for dark surfaces)
-  static const Color darkScaffoldBackground = Color(0xFF13152A);
-  static const Color darkCardSurface = Color(0xFF1E2140);
-  static const Color darkTextPrimary = Color(0xFFFAF7F2);
-  static const Color darkTextSecondary = Color(0xFFAEB2D6);
-  static const Color darkBorder = Color(0xFF33375E);
-  static const Color darkChildPrimary = Color(0xFF8C9CF0);
-  static const Color darkParentPrimary = Color(0xFF7482CC);
-
-  // Legacy accent names, now mapped into the Calm Lagoon family so
-  // existing references keep compiling without any rainbow colours.
-  static const Color primaryOrange = rewardAccent;
-  static const Color primaryPink = rewardAccentDeep;
-  static const Color electricBlue = childPrimary;
-  static const Color electricCyan = childPrimaryLight;
-  static const Color mintGreen = success;
-  static const Color neonGreen = Color(0xFF9CCBB2);
-  static const Color purpleStart = parentPrimary;
-  static const Color purpleEnd = childPrimary;
-  static const Color yellowAccent = Color(0xFFF9C98F);
-  static const Color amberGold = rewardAccentDeep;
-
-  // Gradient Presets (all in the teal family; reward is peach)
-  static const LinearGradient childGradient = LinearGradient(
-    colors: [childPrimary, childPrimaryLight],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient parentGradient = LinearGradient(
-    colors: [parentPrimary, childPrimary],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient rewardGradient = LinearGradient(
-    colors: [rewardAccent, Color(0xFFF9C98F)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient orangePinkGradient = LinearGradient(
-    colors: [Color(0xFF45ABA1), childPrimaryLight],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient blueCyanGradient = childGradient;
-
-  static const LinearGradient greenMintGradient = LinearGradient(
-    colors: [Color(0xFF52B59A), Color(0xFF9CCBB2)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient purpleBlueGradient = parentGradient;
-
-  static const LinearGradient sunshineGradient = rewardGradient;
-
-  static const LinearGradient calmLavenderGradient = LinearGradient(
-    colors: [Color(0xFF3E9C93), Color(0xFF79C7BF)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  // Support-level gradients (therapist portal), softened into the same family
-  static const LinearGradient severeGradient = LinearGradient(
-    colors: [Color(0xFFDD8441), Color(0xFFFFC7A6)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient moderateGradient = LinearGradient(
-    colors: [Color(0xFF3F4C8C), Color(0xFF6FB8C9)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient mildGradient = LinearGradient(
-    colors: [Color(0xFF6C7FD8), Color(0xFF9CCBB2)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  // Color Scheme Helpers
-  static Color getPrimaryColor(AppColorScheme scheme) {
-    switch (scheme) {
-      case AppColorScheme.teal:
-        return childPrimary;
-      case AppColorScheme.blue:
-        return const Color(0xFF5A9BD4);
-      case AppColorScheme.green:
-        return const Color(0xFF5BB58A);
-      case AppColorScheme.purple:
-        return const Color(0xFF9A8BD0);
-      case AppColorScheme.pink:
-        return const Color(0xFFE39AB0);
-      case AppColorScheme.orange:
-        return const Color(0xFFF2A273);
-    }
-  }
-
-  static Color getSecondaryColor(AppColorScheme scheme) {
-    switch (scheme) {
-      case AppColorScheme.teal:
-        return childPrimaryLight;
-      case AppColorScheme.blue:
-        return const Color(0xFF8CC3E8);
-      case AppColorScheme.green:
-        return const Color(0xFF93D3B2);
-      case AppColorScheme.purple:
-        return const Color(0xFFC1B7E6);
-      case AppColorScheme.pink:
-        return const Color(0xFFF2C2D0);
-      case AppColorScheme.orange:
-        return rewardAccent;
-    }
-  }
-
-  static LinearGradient getSchemeGradient(AppColorScheme scheme) {
-    return LinearGradient(
-      colors: [getPrimaryColor(scheme), getSecondaryColor(scheme)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    );
-  }
-
-  /// Parent-side overlay: swaps the soft child teal for the deep parent
-  /// teal (only while the default Calm Lagoon scheme is active, so a
-  /// user-picked scheme is respected).
-  static ThemeData parentOverlay(ThemeData base) {
-    final cs = base.colorScheme;
-    final usingLagoon = cs.primary == childPrimary || cs.primary == darkChildPrimary;
-    if (!usingLagoon) return base;
-    final isDark = base.brightness == Brightness.dark;
-    final primary = isDark ? darkParentPrimary : parentPrimary;
-    return base.copyWith(
-      scaffoldBackgroundColor: isDark ? base.scaffoldBackgroundColor : parentBackground,
-      appBarTheme: base.appBarTheme.copyWith(
-        backgroundColor: isDark ? base.appBarTheme.backgroundColor : parentBackground,
-      ),
-      colorScheme: cs.copyWith(primary: primary, secondary: childPrimary),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: (base.elevatedButtonTheme.style ?? const ButtonStyle()).copyWith(
-          backgroundColor: WidgetStatePropertyAll(primary),
-        ),
-      ),
-    );
-  }
-
-  // Heavy Soft Drop Shadow Generators
-  static List<BoxShadow> heavyShadow(
-    Color color, {
-    double opacity = 0.35,
-    double blur = 20,
-    double spread = 0,
-    Offset offset = const Offset(0, 8),
-  }) {
+  /// Two layers: a tight edge and a wide soft drop, tinted instead of grey.
+  static List<BoxShadow> shadow(BuildContext context, {bool raised = false}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final c = dark ? Colors.black : const Color(0xFF12454B);
     return [
-      BoxShadow(
-        color: color.withValues(alpha: opacity),
-        blurRadius: blur,
-        spreadRadius: spread,
-        offset: offset,
-      ),
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.04),
-        blurRadius: 6,
-        spreadRadius: 0,
-        offset: const Offset(0, 2),
-      ),
+      BoxShadow(color: c.withValues(alpha: dark ? .35 : .06), blurRadius: 3, offset: const Offset(0, 1)),
+      BoxShadow(color: c.withValues(alpha: dark ? (raised ? .5 : .32) : (raised ? .17 : .08)), blurRadius: raised ? 30 : 18, offset: Offset(0, raised ? 14 : 7)),
     ];
   }
+}
 
-  static List<BoxShadow> softCardShadow = [
-    BoxShadow(
-      color: const Color(0xFF232845).withValues(alpha: 0.07),
-      blurRadius: 16,
-      spreadRadius: 0,
-      offset: const Offset(0, 6),
-    ),
-    BoxShadow(
-      color: const Color(0xFF232845).withValues(alpha: 0.03),
-      blurRadius: 4,
-      spreadRadius: 0,
-      offset: const Offset(0, 1),
-    ),
+class AppTheme {
+  AppTheme._();
+
+  // Names used by the games, mapped onto the brand so they share one palette.
+  static const Color childPrimary = Brand.teal;
+  static const Color childPrimaryDark = Brand.tealDeep;
+  static const Color childTint = Color(0xFFDDF0F0);
+  static const Color childBackground = Color(0xFFEFF7F7);
+  static const Color scaffoldBackground = childBackground;
+  static const Color textPrimary = Brand.ink;
+  static const Color textSecondary = Brand.inkSoft;
+  static const Color borderSoft = Brand.line;
+  static const Color rewardAccent = Brand.amber;
+  static const Color rewardAccentDeep = Brand.amberDeep;
+  static const Color rewardAccentSoft = Color(0xFFFEF3E2);
+  static const Color onRewardAccent = Color(0xFF4A2A06);
+  static const Color success = Brand.leaf;
+  static const Color mintGreen = Brand.leaf;
+  static const Color electricBlue = Brand.teal;
+  static const Color primaryOrange = Brand.amber;
+  static const Color amberGold = Brand.amberDeep;
+
+  static const orangePinkGradient = LinearGradient(colors: [Brand.teal, Color(0xFF3FA9A6)], begin: Alignment.topLeft, end: Alignment.bottomRight);
+  static const blueCyanGradient = LinearGradient(colors: [Brand.teal, Brand.violet], begin: Alignment.topLeft, end: Alignment.bottomRight);
+  static const greenMintGradient = LinearGradient(colors: [Brand.leaf, Color(0xFF6BB891)], begin: Alignment.topLeft, end: Alignment.bottomRight);
+  static const sunshineGradient = LinearGradient(colors: [Brand.amber, Color(0xFFF7C476)], begin: Alignment.topLeft, end: Alignment.bottomRight);
+
+  static List<BoxShadow> heavyShadow(Color color, {double opacity = .3, double blur = 20, Offset offset = const Offset(0, 8)}) =>
+      [BoxShadow(color: color.withValues(alpha: opacity), blurRadius: blur, offset: offset)];
+  static final List<BoxShadow> softCardShadow = [
+    BoxShadow(color: const Color(0xFF12454B).withValues(alpha: .09), blurRadius: 18, offset: const Offset(0, 7)),
+    BoxShadow(color: const Color(0xFF12454B).withValues(alpha: .05), blurRadius: 3, offset: const Offset(0, 1)),
   ];
 
-  static ThemeData get themeData => lightTheme();
+  /// Every choice keeps white button text readable (contrast above 4.5:1).
+  static Color getPrimaryColor(AppColorScheme scheme) => switch (scheme) {
+        AppColorScheme.teal => Brand.teal,
+        AppColorScheme.blue => const Color(0xFF2A68AE),
+        AppColorScheme.green => const Color(0xFF2C7A52),
+        AppColorScheme.purple => const Color(0xFF6A50B5),
+        AppColorScheme.pink => const Color(0xFFAE4169),
+        AppColorScheme.orange => const Color(0xFFAB5518),
+      };
 
-  // Light Theme
-  static ThemeData lightTheme({AppColorScheme scheme = AppColorScheme.teal}) {
-    final primary = getPrimaryColor(scheme);
-    final secondary = getSecondaryColor(scheme);
+  static ThemeData lightTheme({AppColorScheme scheme = AppColorScheme.teal}) => _build(getPrimaryColor(scheme), Brightness.light);
+  static ThemeData darkTheme({AppColorScheme scheme = AppColorScheme.teal}) => _build(getPrimaryColor(scheme), Brightness.dark);
 
-    return _polish(ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      scaffoldBackgroundColor: scaffoldBackground,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primary,
-        primary: primary,
-        secondary: secondary,
-        surface: scaffoldBackground,
-        brightness: Brightness.light,
-      ),
-      fontFamily: 'Roboto',
-      appBarTheme: const AppBarTheme(
-        backgroundColor: scaffoldBackground,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        titleTextStyle: TextStyle(
-          color: textPrimary,
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.2,
+  static ThemeData _build(Color seed, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    final primary = dark ? Color.lerp(seed, Colors.white, .42)! : seed;
+    final ink = dark ? const Color(0xFFE9F1F2) : Brand.ink;
+    final soft = dark ? const Color(0xFFA6B9BF) : Brand.inkSoft;
+    final page = dark ? Brand.pageDark : Brand.page;
+    final card = dark ? Brand.cardDark : Colors.white;
+    final line = dark ? Brand.lineDark : Brand.line;
+    final fieldLine = dark ? line : const Color(0xFFC9D6DA);
+    final cs = ColorScheme.fromSeed(seedColor: seed, brightness: brightness).copyWith(
+      primary: primary,
+      onPrimary: dark ? const Color(0xFF06282A) : Colors.white,
+      primaryContainer: Color.lerp(card, seed, dark ? .38 : .13),
+      onPrimaryContainer: dark ? Colors.white : Color.lerp(seed, Colors.black, .35),
+      secondary: dark ? const Color(0xFFB3AAF2) : Brand.violet,
+      secondaryContainer: Color.lerp(card, seed, dark ? .34 : .13),
+      onSecondaryContainer: dark ? Colors.white : Color.lerp(seed, Colors.black, .35),
+      tertiary: Brand.amber,
+      error: dark ? const Color(0xFFF2A79F) : Brand.coral,
+      onError: dark ? const Color(0xFF3B0D08) : Colors.white,
+      errorContainer: Color.lerp(card, Brand.coral, dark ? .35 : .12),
+      onErrorContainer: dark ? const Color(0xFFFFE1DD) : const Color(0xFF7C261D),
+      surface: card,
+      onSurface: ink,
+      onSurfaceVariant: soft,
+      surfaceContainerLowest: card,
+      surfaceContainerLow: card,
+      surfaceContainer: Color.lerp(card, seed, dark ? .08 : .035),
+      surfaceContainerHigh: Color.lerp(card, seed, dark ? .12 : .06),
+      surfaceContainerHighest: Color.lerp(card, seed, dark ? .16 : .09),
+      outline: dark ? const Color(0xFF60767D) : const Color(0xFF8DA1A9),
+      outlineVariant: line,
+      surfaceTint: Colors.transparent,
+    );
+
+    final base = ThemeData(useMaterial3: true, brightness: brightness, colorScheme: cs, scaffoldBackgroundColor: page, fontFamily: 'DMSans');
+    // Sizes are only filled in later by Flutter, so take them now; without them
+    // app bar and dialog titles fall back to small print.
+    final b = base.typography.englishLike.merge(base.textTheme);
+    TextStyle? t(TextStyle? s, FontWeight w, [double spacing = 0, double? height]) => s?.copyWith(fontWeight: w, letterSpacing: spacing, height: height, color: ink);
+    final text = b.copyWith(
+      displaySmall: t(b.displaySmall, FontWeight.w800, -1),
+      headlineMedium: t(b.headlineMedium, FontWeight.w800, -.6, 1.2),
+      headlineSmall: t(b.headlineSmall, FontWeight.w700, -.4, 1.25),
+      titleLarge: t(b.titleLarge, FontWeight.w700, -.3),
+      titleMedium: t(b.titleMedium, FontWeight.w700, -.1),
+      titleSmall: t(b.titleSmall, FontWeight.w600),
+      bodyLarge: t(b.bodyLarge, FontWeight.w400, 0, 1.5),
+      bodyMedium: t(b.bodyMedium, FontWeight.w400, 0, 1.45),
+      bodySmall: b.bodySmall?.copyWith(color: soft, letterSpacing: 0, height: 1.4),
+      labelLarge: t(b.labelLarge, FontWeight.w600),
+    );
+
+    OutlineInputBorder border(Color c, [double w = 1.2]) => OutlineInputBorder(borderRadius: BorderRadius.circular(Brand.radiusM), borderSide: BorderSide(color: c, width: w));
+    RoundedRectangleBorder round(double r) => RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
+    final filled = _button(cs, rest: 3, solid: true);
+
+    return base.copyWith(
+      textTheme: text,
+      dividerTheme: DividerThemeData(color: line, space: 32, thickness: 1),
+      appBarTheme: AppBarTheme(backgroundColor: page, foregroundColor: ink, elevation: 0, scrolledUnderElevation: 0, centerTitle: false, titleTextStyle: text.titleLarge),
+      cardTheme: CardThemeData(color: card, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 6), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: line))),
+      filledButtonTheme: FilledButtonThemeData(style: filled),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: filled.copyWith(backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? cs.surfaceContainerHighest : primary), foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? soft : cs.onPrimary))),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: _button(cs, rest: 1.5).copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.hovered) ? cs.surfaceContainerHighest : card),
+          foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? soft : (dark ? primary : Color.lerp(seed, Colors.black, .12))),
+          side: WidgetStateProperty.resolveWith((s) => BorderSide(color: s.contains(WidgetState.disabled) ? line : (s.contains(WidgetState.hovered) || s.contains(WidgetState.focused) ? primary : Color.lerp(line, cs.outline, .45)!), width: s.contains(WidgetState.focused) ? 2 : 1.2)),
         ),
-        iconTheme: IconThemeData(color: textPrimary),
       ),
-      cardTheme: CardThemeData(
-        color: cardSurface,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+      textButtonTheme: TextButtonThemeData(
+        style: _button(cs, rest: 0).copyWith(
+          minimumSize: const WidgetStatePropertyAll(Size(56, 44)),
+          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
+          backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.hovered) ? cs.primaryContainer : cs.surfaceContainerHigh),
+          side: WidgetStateProperty.resolveWith((s) => BorderSide(color: s.contains(WidgetState.focused) ? primary : line, width: s.contains(WidgetState.focused) ? 2 : 1)),
         ),
       ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: Colors.white,
-          elevation: 4,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ),
+      iconButtonTheme: IconButtonThemeData(style: ButtonStyle(minimumSize: const WidgetStatePropertyAll(Size(48, 48)), shape: WidgetStatePropertyAll(round(14)), mouseCursor: WidgetStateMouseCursor.clickable)),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: primary, foregroundColor: cs.onPrimary, elevation: 6, hoverElevation: 12, extendedTextStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700), shape: round(18)),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: borderSoft, width: 1.5),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: borderSoft, width: 1.5),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: primary, width: 2.2),
-        ),
-        labelStyle: const TextStyle(color: textSecondary, fontWeight: FontWeight.w500),
+        fillColor: card,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+        border: border(line),
+        enabledBorder: border(fieldLine),
+        focusedBorder: border(primary, 2),
+        errorBorder: border(cs.error),
+        focusedErrorBorder: border(cs.error, 2),
+        labelStyle: TextStyle(color: soft, fontWeight: FontWeight.w500),
+        hintStyle: TextStyle(color: soft.withValues(alpha: .8)),
+        errorMaxLines: 3,
+        helperMaxLines: 3,
       ),
-    ));
-  }
-
-  // Dark Theme
-  static ThemeData darkTheme({AppColorScheme scheme = AppColorScheme.teal}) {
-    final primary = scheme == AppColorScheme.teal ? darkChildPrimary : getPrimaryColor(scheme);
-    final secondary = getSecondaryColor(scheme);
-
-    return _polish(ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: darkScaffoldBackground,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primary,
-        primary: primary,
-        secondary: secondary,
-        surface: darkScaffoldBackground,
-        brightness: Brightness.dark,
+      chipTheme: ChipThemeData(backgroundColor: card, selectedColor: cs.primaryContainer, side: BorderSide(color: fieldLine), labelStyle: text.labelLarge, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9), shape: round(12), showCheckmark: true),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(48, 46)),
+          backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primary : card),
+          foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? cs.onPrimary : ink),
+          side: WidgetStatePropertyAll(BorderSide(color: fieldLine)),
+          shape: WidgetStatePropertyAll(round(14)),
+          textStyle: WidgetStatePropertyAll(text.labelLarge),
+        ),
       ),
-      fontFamily: 'Roboto',
-      appBarTheme: const AppBarTheme(
-        backgroundColor: darkScaffoldBackground,
-        surfaceTintColor: Colors.transparent,
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: card,
         elevation: 0,
-        centerTitle: true,
-        titleTextStyle: TextStyle(
-          color: darkTextPrimary,
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.2,
-        ),
-        iconTheme: IconThemeData(color: darkTextPrimary),
+        height: 70,
+        indicatorColor: cs.primaryContainer,
+        labelTextStyle: WidgetStateProperty.resolveWith((s) => text.labelMedium?.copyWith(fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, letterSpacing: 0, color: s.contains(WidgetState.selected) ? primary : soft)),
+        iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? primary : soft)),
       ),
-      cardTheme: CardThemeData(
-        color: darkCardSurface,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: darkBorder, width: 1),
-        ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: cs.onPrimary,
+        unselectedLabelColor: soft,
+        labelStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        unselectedLabelStyle: text.labelLarge,
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
+        indicator: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(12)),
+        splashBorderRadius: BorderRadius.circular(12),
       ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: Colors.white,
-          elevation: 4,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: darkCardSurface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: darkBorder, width: 1.5),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: darkBorder, width: 1.5),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: primary, width: 2.2),
-        ),
-        labelStyle: const TextStyle(color: darkTextSecondary, fontWeight: FontWeight.w500),
-      ),
-    ));
-  }
-
-  /// Button shapes, hover lift, card shadows and screen transitions.
-  static ThemeData _polish(ThemeData t) {
-    final cs = t.colorScheme;
-    WidgetStateProperty<double> lift(double rest) => WidgetStateProperty.resolveWith((s) {
-          if (s.contains(WidgetState.disabled)) return 0;
-          if (s.contains(WidgetState.pressed)) return 1;
-          return s.contains(WidgetState.hovered) ? rest + 5 : rest;
-        });
-    ButtonStyle button(double rest, {Color? border, Color? fill}) => ButtonStyle(
-          minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
-          padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 12)),
-          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          side: border == null ? null : WidgetStatePropertyAll(BorderSide(color: border, width: 1.3)),
-          backgroundColor: fill == null ? null : WidgetStatePropertyAll(fill),
-          elevation: lift(rest),
-          shadowColor: const WidgetStatePropertyAll(Colors.black54),
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          animationDuration: const Duration(milliseconds: 180),
-        );
-    return t.copyWith(
-      filledButtonTheme: FilledButtonThemeData(style: button(2)),
-      outlinedButtonTheme: OutlinedButtonThemeData(style: button(1, border: cs.primary, fill: cs.surfaceContainerLowest)),
-      textButtonTheme: TextButtonThemeData(style: button(0, border: cs.outlineVariant)),
-      cardTheme: t.cardTheme.copyWith(elevation: 2, shadowColor: Colors.black38),
+      dialogTheme: DialogThemeData(backgroundColor: card, elevation: 24, shape: round(26), titleTextStyle: text.titleLarge, contentTextStyle: text.bodyMedium),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: card, modalBackgroundColor: card, elevation: 24, dragHandleColor: fieldLine, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
+      listTileTheme: ListTileThemeData(iconColor: soft, titleTextStyle: text.titleSmall?.copyWith(fontSize: 15.5), subtitleTextStyle: text.bodySmall?.copyWith(fontSize: 13.5), shape: round(14)),
+      tooltipTheme: TooltipThemeData(decoration: BoxDecoration(color: Brand.ink, borderRadius: BorderRadius.circular(10)), textStyle: const TextStyle(color: Colors.white, fontSize: 13)),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: primary, linearTrackColor: cs.surfaceContainerHighest, circularTrackColor: Colors.transparent),
       pageTransitionsTheme: PageTransitionsTheme(builders: {
         for (final p in TargetPlatform.values) p: p == TargetPlatform.iOS ? const CupertinoPageTransitionsBuilder() : const _FadeSlide(),
       }),
     );
   }
+
+  /// Shape, size, a soft light from above on [solid] buttons, and a shadow
+  /// that lifts on hover and settles when pressed.
+  static ButtonStyle _button(ColorScheme cs, {required double rest, bool solid = false}) => ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(64, 50)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 22, vertical: 13)),
+        shape: const WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(15)))),
+        textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: 'DMSans', fontWeight: FontWeight.w700, fontSize: 15, letterSpacing: 0)),
+        elevation: WidgetStateProperty.resolveWith((s) {
+          if (s.contains(WidgetState.disabled)) return 0;
+          if (s.contains(WidgetState.pressed)) return rest / 3;
+          return s.contains(WidgetState.hovered) ? rest * 3 : rest;
+        }),
+        shadowColor: WidgetStatePropertyAll(cs.brightness == Brightness.dark ? Colors.black : Color.lerp(cs.primary, Colors.black, .35)!.withValues(alpha: .75)),
+        side: solid ? WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? BorderSide(color: cs.onSurface, width: 2) : BorderSide.none) : null,
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        animationDuration: const Duration(milliseconds: 160),
+        backgroundBuilder: !solid
+            ? null
+            : (context, states, child) => DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(15),
+                    gradient: states.contains(WidgetState.disabled)
+                        ? null
+                        : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white.withValues(alpha: states.contains(WidgetState.pressed) ? 0 : .16), Colors.white.withValues(alpha: 0)]),
+                  ),
+                  child: child,
+                ),
+      );
 }
 
 class _FadeSlide extends PageTransitionsBuilder {
   const _FadeSlide();
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
     final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
-    return FadeTransition(opacity: curved, child: SlideTransition(position: Tween(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved), child: child));
+    return FadeTransition(opacity: curved, child: SlideTransition(position: Tween(begin: const Offset(0.05, 0), end: Offset.zero).animate(curved), child: child));
   }
 }

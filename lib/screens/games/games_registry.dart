@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/curriculum_guide.dart';
-import '../../services/goal_session_context.dart';
 import 'adl/wash_hands_game.dart';
 import 'adl/pack_bag_game.dart';
 import 'adl/brush_teeth_game.dart';
@@ -133,7 +132,7 @@ class GamesRegistry {
     ),
     GameMetadata(
       id: 'wh_questions_story',
-      titleEn: 'Story & Wh-Quest',
+      titleEn: 'Story & Questions',
       titleUr: 'کہانی اور سوالات',
       descriptionEn: 'Order 3-step picture stories and answer Who, Where, When & Which questions!',
       descriptionUr: 'کہانی کے کارڈز ترتیب سے لگائیں اور کون، کہاں، کب کے جواب دیں!',
@@ -184,7 +183,7 @@ class GamesRegistry {
       id: 'attending_name_eye',
       titleEn: 'Look & Listen Hero',
       titleUr: 'توجہ اور سننے کا ہیرو',
-      descriptionEn: 'Practice eye focus on name call, giving 2 objects & 2-to-3 step instructions!',
+      descriptionEn: 'Answer a friend who calls, give two things, and follow two or three steps.',
       descriptionUr: 'نام پکارنے پر توجہ دیں اور دو یا تین مراحل کی ہدایات مکمل کریں!',
       icon: Icons.visibility_rounded,
       themeColor: const Color(0xFF0284C7),
@@ -280,7 +279,7 @@ class GamesRegistry {
     // =========================================================================
     GameMetadata(
       id: 'getting_dressed_fasteners',
-      titleEn: 'Dress Up & Fasteners Pro',
+      titleEn: 'Dress Up & Buttons',
       titleUr: 'کپڑے پہنیں اور بٹن لگائیں',
       descriptionEn: 'Put on socks, pants, shirt, coat & shoes in order, plus buttons, zip & snaps!',
       descriptionUr: 'ترتیب سے کپڑے پہنیں اور بٹن، زپ اور اسنیپ بند کریں!',
@@ -303,8 +302,8 @@ class GamesRegistry {
       id: 'wash_hands',
       titleEn: 'Wash Hands Routine',
       titleUr: 'ہاتھ دھونے کی روٹین',
-      descriptionEn: 'Soap, scrub, rinse and dry hands in a 2.5D interactive sink!',
-      descriptionUr: 'صابن لگائیں، رگڑیں اور تولیہ سے خشک کریں!',
+      descriptionEn: 'Wet, soap, scrub, rinse and dry your hands, one step at a time.',
+      descriptionUr: 'ہاتھ گیلے کریں، صابن لگائیں، رگڑیں، دھوئیں اور خشک کریں!',
       icon: Icons.clean_hands_rounded,
       themeColor: const Color(0xFF3B82F6),
       category: 'adl',
@@ -423,7 +422,7 @@ class GamesRegistry {
       skillPillar: SkillPillar.behavioral,
       skillCategory: SkillCategory.preAcademic,
       curriculumLevel: CurriculumLevel.intermediate,
-      curriculumHighlights: const ['Identifies identical items & synthesis'],
+      curriculumHighlights: const ['Matches identical items'],
       builder: (context, {childId, isUrdu}) => FruitMergeGame(
         childId: childId,
         isUrdu: isUrdu,
@@ -432,7 +431,7 @@ class GamesRegistry {
     GameMetadata(
       id: 'pop_bubbles',
       titleEn: 'Pop Bubbles',
-      titleUr: 'پاپ بلبلے',
+      titleUr: 'بلبلے پھوڑیں',
       descriptionEn: 'Pop floating ocean bubbles with gentle musical chimes!',
       descriptionUr: 'خوبصورت بلبلے پھوڑیں اور سریلی آوازیں سنیں!',
       icon: Icons.bubble_chart_rounded,
@@ -517,33 +516,13 @@ class GamesRegistry {
   static List<GameMetadata> getGamesBySkillCategory(SkillCategory category) =>
       allGames.where((g) => g.skillCategory == category).toList();
 
-  static Future<bool?> openGame(
-    BuildContext context,
-    String gameId, {
-    String? childId,
-    bool? isUrdu,
-    String? goalId,
-    int? domainId,
-  }) async {
+  static Future<void> openGame(BuildContext context, String gameId, {required String childId, bool isUrdu = false}) async {
     final game = getGameById(gameId);
-    if (game == null) return false;
-
-    // Tag activity logs written by the game with the goal it was opened for.
-    if (goalId != null) {
-      GoalSessionContext.set(goalId: goalId, domainId: domainId ?? 0);
-    }
-    try {
-      return await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          settings: RouteSettings(
-            name: 'game/$gameId',
-            arguments: {'goal_id': goalId, 'domain_id': domainId},
-          ),
-          builder: (ctx) => game.builder(ctx, childId: childId, isUrdu: isUrdu),
-        ),
-      );
-    } finally {
-      if (goalId != null) GoalSessionContext.clear();
-    }
+    if (game == null) return;
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      settings: RouteSettings(name: 'game/$gameId'),
+      // The artwork has a fixed size, so very large system text is capped here.
+      builder: (_) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: Builder(builder: (c) => game.builder(c, childId: childId, isUrdu: isUrdu))),
+    ));
   }
 }

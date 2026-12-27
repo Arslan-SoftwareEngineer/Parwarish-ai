@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/validators.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
-import '../../services/localization_service.dart';
-import '../../services/theme_service.dart';
 import '../../ui/kit.dart';
+import '../account.dart';
 import 'child_report.dart';
 import 'pin.dart';
+import 'pin_store.dart';
 
 class ParentHome extends StatefulWidget {
   const ParentHome({super.key, required this.me, required this.onChildMode});
@@ -20,82 +19,56 @@ class ParentHome extends StatefulWidget {
 class _ParentHomeState extends State<ParentHome> {
   int _tab = 0;
 
+  Widget _children(List<Doc> children) => PageBody(maxWidth: PageBody.wide, children: [
+        HeroPanel(eyebrow: '${tr('Hello', 'سلام')}, ${widget.me['name']}', title: tr('How is today going?', 'آج کا دن کیسا ہے؟'), subtitle: niceDay(AppScope.of(context).today)),
+        for (final c in children) _ChildCard(child: c, onStart: () => _enterChildSpace(c)),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(tr('Add another child', 'ایک اور بچہ شامل کریں'))), body: const Enrolment()))),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(tr('Add another child', 'ایک اور بچہ شامل کریں'))),
+      ]);
+
   @override
   Widget build(BuildContext context) {
     final repo = AppScope.of(context);
     return Live<List<Doc>>(repo.myChildren, (context, children) {
-      final titles = [tr('My Children', 'میرے بچے'), tr('Analytics', 'تجزیہ'), tr('Therapist Review', 'معالج کی رائے')];
       // The dashboard unlocks only once a child is enrolled.
       if (children.isEmpty) {
         return Scaffold(
-          appBar: AppBar(title: Text('${tr('Hello', 'سلام')}, ${widget.me['name']}'), actions: [const Bell(), IconButton(tooltip: 'Sign out', onPressed: () => signOut(context), icon: const Icon(Icons.logout))]),
-          body: const _Enrolment(),
+          appBar: AppBar(toolbarHeight: 66, titleSpacing: 20, title: const Text('Parwarish.ai'), actions: [
+            const Bell(),
+            IconButton(tooltip: tr('Account', 'اکاؤنٹ'), onPressed: () => openAccount(context, widget.me), icon: PersonAvatar('${widget.me['name']}', size: 34)),
+            const SizedBox(width: 10),
+          ]),
+          body: Enrolment(welcome: '${widget.me['name']}'),
         );
       }
-      return Scaffold(
-        appBar: AppBar(title: Text(titles[_tab]), actions: [const Bell(), IconButton(tooltip: 'Settings', onPressed: _settings, icon: const Icon(Icons.settings_outlined))]),
-        body: fadeTo(switch (_tab) {
-          0 => PageBody(children: [
-              for (final c in children) _ChildCard(child: c, onStart: () => _enterChildSpace(c)),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(tr('Add another child', 'ایک اور بچہ شامل کریں'))), body: const _Enrolment()))),
-                  icon: const Icon(Icons.add),
-                  label: Text(tr('Add another child', 'ایک اور بچہ شامل کریں'))),
-            ]),
-          1 => _Picker(children: children, builder: (c) => AnalyticsView(childId: c['id'])),
-          _ => _Picker(children: children, builder: (c) => ReviewList(childId: c['id'])),
-        }, _tab),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: [
-            NavigationDestination(icon: const Icon(Icons.family_restroom), label: tr('Children', 'بچے')),
-            NavigationDestination(icon: const Icon(Icons.insights), label: tr('Analytics', 'تجزیہ')),
-            NavigationDestination(icon: const Icon(Icons.rate_review_outlined), label: tr('Review', 'رائے')),
-          ],
-        ),
+      final sorted = [...children]..sort((a, b) => '${a['name']}'.compareTo('${b['name']}'));
+      return Shell(
+        name: '${widget.me['name']}',
+        role: tr('Parent', 'والدین'),
+        index: _tab,
+        onChanged: (i) => setState(() => _tab = i),
+        onAccount: () => openAccount(context, widget.me),
+        items: [
+          NavItem(Icons.family_restroom_outlined, Icons.family_restroom_rounded, tr('Children', 'بچے'), () => _children(sorted)),
+          NavItem(Icons.insights_outlined, Icons.insights_rounded, tr('Analytics', 'تجزیہ'), () => _Picker(children: sorted, builder: (c) => AnalyticsView(childId: c['id']))),
+          NavItem(Icons.rate_review_outlined, Icons.rate_review_rounded, tr('Review', 'رائے'), () => _Picker(children: sorted, builder: (c) => ReviewList(childId: c['id']))),
+        ],
       );
     });
   }
 
   Future<void> _enterChildSpace(Doc child) async {
-    if (!await PinStore.exists()) {
-      if (!mounted || !await setUpPin(context)) return;
+    final uid = AppScope.of(context).uid;
+    final pin = PinStore(uid);
+    if (!await pin.exists()) {
+      if (!mounted || !await setUpPin(context, pin)) return;
     }
-    if (!mounted || !await confirm(context, title: tr('Open Child Space?', 'بچوں کی دنیا کھولیں؟'), message: tr('Hand the phone to ${child['name']}. You will need your PIN to come back.', 'فون ${child['name']} کو دیں۔ واپسی کے لیے پن درکار ہوگا۔'), action: tr('Open', 'کھولیں'))) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('child_mode', child['id']);
+    if (!mounted || !await confirm(context, title: tr('Open Child Space?', 'بچوں کی دنیا کھولیں؟'), message: tr('Hand the phone to ${child['name']}. You will need your PIN to come back.', 'فون ${child['name']} کو دیں۔ واپسی کے لیے پن درکار ہوگا۔'), action: tr('Open', 'کھولیں'), icon: Icons.child_care_rounded)) return;
+    await ChildMode.enter(uid, child['id']);
     widget.onChildMode();
-  }
-
-  void _settings() {
-    final repo = AppScope.of(context);
-    sheet(context, (c, set) {
-      final theme = ThemeService.instance;
-      return [
-        Section(tr('Settings', 'ترتیبات')),
-        SwitchListTile(title: const Text('اردو'), value: LocalizationService.instance.isUrdu, onChanged: (v) => set(() => LocalizationService.instance.setLocale(v ? 'ur' : 'en'))),
-        ListTile(title: Text(tr('Appearance', 'تھیم')), trailing: DropdownButton<ThemeMode>(value: theme.currentThemeMode, items: [for (final m in ThemeMode.values) DropdownMenuItem(value: m, child: Text(m.name))], onChanged: (m) => set(() => theme.setThemeMode(m!)))),
-        ListTile(title: Text(tr('Colour', 'رنگ')), trailing: DropdownButton<AppColorScheme>(value: theme.currentColorScheme, items: [for (final c in AppColorScheme.values) DropdownMenuItem(value: c, child: Text(c.name))], onChanged: (c) => set(() => theme.setColorScheme(c!)))),
-        ListTile(title: Text(tr('Text size', 'تحریر کا سائز')), trailing: DropdownButton<double>(value: theme.currentFontScale, items: const [DropdownMenuItem(value: 1.0, child: Text('Normal')), DropdownMenuItem(value: 1.15, child: Text('Large')), DropdownMenuItem(value: 1.3, child: Text('Extra large'))], onChanged: (v) => set(() => theme.setFontScale(v!)))),
-        ListTile(
-          leading: const Icon(Icons.pin_outlined),
-          title: Text(tr('Reset parent PIN', 'پن دوبارہ بنائیں')),
-          onTap: () async {
-            // Forgetting the PIN is recovered by signing in again.
-            if (!await confirm(c, title: tr('Reset PIN?', 'پن ہٹائیں؟'), message: tr('You will be signed out. Sign in again to create a new PIN.', 'آپ سائن آؤٹ ہوں گے۔ دوبارہ سائن ان کر کے نیا پن بنائیں۔'), danger: true)) return;
-            await PinStore.clear();
-            if (c.mounted) Navigator.pop(c);
-            await attempt(repo.auth.signOut, success: tr('PIN removed', 'پن ہٹا دیا گیا'));
-          },
-        ),
-        ListTile(leading: const Icon(Icons.logout), title: Text(tr('Sign out', 'سائن آؤٹ')), onTap: () {
-          Navigator.pop(c);
-          signOut(context);
-        }),
-      ];
-    });
   }
 }
 
@@ -106,28 +79,42 @@ class _ChildCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = AppScope.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(children: [
-          StreamBuilder<List<Doc>>(
-            stream: repo.tasks(child['id']),
-            builder: (context, s) {
-              final p = Progress((s.data ?? []).where((t) => t['date'] == repo.today).toList());
-              return ListTile(
-                leading: CircleAvatar(child: Text((child['name'] as String).characters.first.toUpperCase())),
-                title: Text(child['name'], style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('${child['centreName']}\n${tr('Today', 'آج')}: ${p.done}/${p.total}  ·  🔥 ${currentStreak(child, AppScope.of(context).now())}'),
-                isThreeLine: true,
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChildReportScreen(childId: child['id'], name: child['name']))),
-              );
-            },
-          ),
-          FilledButton.tonalIcon(onPressed: onStart, icon: const Icon(Icons.play_arrow), label: Text(tr('Open Child Space', 'بچوں کی دنیا کھولیں'))),
+    final t = Theme.of(context).textTheme;
+    void open() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChildReportScreen(childId: child['id'], name: child['name'])));
+    return Live<List<Doc>>(id: child['id'], () => repo.tasks(child['id']), (context, tasks) {
+      final p = Progress(tasks.where((t) => t['date'] == repo.today).toList());
+      final streak = currentStreak(child, repo.now());
+      return Panel(
+        onTap: open,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            PersonAvatar(child['name'], size: 54),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(child['name'], style: t.titleLarge),
+                Text('${child['centreName']}', style: t.bodySmall),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 6, children: [
+                  Pill(streak == 0 ? tr('No streak yet', 'ابھی سلسلہ نہیں') : tr('$streak-day streak', '$streak دن لگاتار'), tone: Tone.wait, icon: Icons.local_fire_department_rounded),
+                  Pill(p.total == 0 ? tr('Nothing assigned yet', 'ابھی کوئی کام نہیں') : '${p.done}/${p.total} ${tr('done', 'مکمل')}', tone: p.total > 0 && p.done == p.total ? Tone.good : Tone.plain, icon: Icons.task_alt_rounded),
+                ]),
+              ]),
+            ),
+            const SizedBox(width: 10),
+            ProgressRing(value: p.ratio, size: 66, child: Text('${(p.ratio * 100).round()}%', style: t.titleMedium)),
+          ]),
+          const SizedBox(height: 16),
+          LayoutBuilder(builder: (context, box) {
+            final day = OutlinedButton(onPressed: open, child: Text(tr('See the day', 'آج کا دن دیکھیں'), textAlign: TextAlign.center));
+            final play = FilledButton.icon(onPressed: onStart, icon: const Icon(Icons.play_arrow_rounded), label: Text(tr('Open Child Space', 'بچوں کی دنیا کھولیں'), textAlign: TextAlign.center));
+            // Side by side where both fit, otherwise the main one on top.
+            if (box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 330) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [play, const SizedBox(height: 10), day]);
+            return Row(mainAxisAlignment: MainAxisAlignment.end, children: [day, const SizedBox(width: 10), play]);
+          }),
         ]),
-      ),
-    );
+      );
+    });
   }
 }
 
@@ -144,11 +131,11 @@ class _PickerState extends State<_Picker> {
   @override
   Widget build(BuildContext context) {
     final child = widget.children.where((c) => c['id'] == _id).firstOrNull ?? widget.children.first;
-    return Column(children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (widget.children.length > 1)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 4),
           child: Row(children: [
             for (final c in widget.children) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: ChoiceChip(label: Text(c['name']), selected: c['id'] == child['id'], onSelected: (_) => setState(() => _id = c['id']))),
           ]),
@@ -159,16 +146,17 @@ class _PickerState extends State<_Picker> {
 }
 
 /// Send a request to a verified centre, or link a profile with a code.
-class _Enrolment extends StatefulWidget {
-  const _Enrolment();
+class Enrolment extends StatefulWidget {
+  const Enrolment({super.key, this.welcome});
+  final String? welcome;
   @override
-  State<_Enrolment> createState() => _EnrolmentState();
+  State<Enrolment> createState() => _EnrolmentState();
 }
 
-class _EnrolmentState extends State<_Enrolment> {
+class _EnrolmentState extends State<Enrolment> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController(), _notes = TextEditingController(), _code = TextEditingController();
-  String? _centre;
+  String? _centre, _dobError;
   DateTime? _dob;
 
   @override
@@ -181,81 +169,95 @@ class _EnrolmentState extends State<_Enrolment> {
 
   Future<void> _send() async {
     final repo = AppScope.of(context);
-    if (!_form.currentState!.validate()) return;
-    if (_centre == null) return toast(tr('Choose a therapy centre', 'مرکز منتخب کریں'), Toast.warning);
-    final dobError = Validators.childBirthDate(_dob, repo.now());
-    if (dobError != null) return toast(dobError, Toast.warning);
-    if (!await confirm(context, title: tr('Send request?', 'درخواست بھیجیں؟'), message: tr('The centre will see your name, phone and these child details.', 'مرکز کو آپ کا نام، فون اور بچے کی معلومات نظر آئیں گی۔'), action: tr('Send', 'بھیجیں'))) return;
-    final ok = await attempt(() => repo.sendRequest(centreId: _centre!, childName: _name.text, dob: _dob, notes: _notes.text), success: tr('Request sent to the therapist', 'درخواست بھیج دی گئی'));
-    if (ok && mounted) {
+    final ok = _form.currentState!.validate();
+    setState(() => _dobError = Validators.childBirthDate(_dob, repo.now()));
+    if (!ok || _dobError != null) return toast(tr('Please fix the highlighted fields', 'نشان زد خانے درست کریں'), Toast.warning);
+    if (!await confirm(context, title: tr('Send request?', 'درخواست بھیجیں؟'), message: tr('The centre will see your name, phone, email and these child details.', 'مرکز کو آپ کا نام، فون، ای میل اور بچے کی معلومات نظر آئیں گی۔'), action: tr('Send', 'بھیجیں'), icon: Icons.send_rounded)) return;
+    if (await attempt(() => repo.sendRequest(centreId: _centre!, childName: _name.text, dob: _dob, notes: _notes.text), success: tr('Request sent to the therapist', 'درخواست بھیج دی گئی')) && mounted) {
       _name.clear();
       _notes.clear();
       setState(() => _dob = null);
+      _form.currentState!.reset();
     }
+  }
+
+  Widget _request(Doc r) {
+    final repo = AppScope.of(context);
+    final (tone, icon, label) = switch (r['status']) {
+      'approved' => (Tone.good, Icons.check_rounded, tr('Approved', 'منظور')),
+      'rejected' => (Tone.bad, Icons.close_rounded, tr('Not approved', 'منظور نہیں')),
+      'cancelled' => (Tone.plain, Icons.block_rounded, tr('Cancelled', 'منسوخ')),
+      _ => (Tone.wait, Icons.schedule_rounded, tr('Waiting', 'انتظار')),
+    };
+    return PanelRow(
+      leading: PersonAvatar(r['childName'], size: 42),
+      title: r['childName'],
+      subtitle: '${r['centreName']}${r['status'] == 'rejected' ? '\n${r['reason']}' : (r['status'] == 'pending' ? '\n${tr('The therapist has not answered yet', 'معالج نے ابھی جواب نہیں دیا')}' : '')}',
+      trailing: Pill(label, tone: tone, icon: icon),
+      footer: r['status'] != 'pending'
+          ? null
+          : Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                  onPressed: () async {
+                    if (await confirm(context, title: tr('Cancel request?', 'درخواست منسوخ؟'), message: '${r['childName']} · ${r['centreName']}', action: tr('Cancel request', 'منسوخ کریں'), danger: true)) {
+                      await attempt(() => repo.cancelRequest(r['id']), success: tr('Request cancelled', 'درخواست منسوخ'));
+                    }
+                  },
+                  child: Text(tr('Cancel request', 'منسوخ کریں')))),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final repo = AppScope.of(context);
-    return PageBody(maxWidth: 520, children: [
+    return PageBody(maxWidth: 560, children: [
+      if (widget.welcome != null) HeroPanel(eyebrow: '${tr('Welcome', 'خوش آمدید')}, ${widget.welcome}', title: tr('Let’s connect you with a therapist', 'آئیں آپ کو معالج سے ملائیں'), subtitle: tr('Send a request to a centre, or enter the code they gave you.', 'کسی مرکز کو درخواست بھیجیں، یا ان کا دیا ہوا کوڈ لکھیں۔')),
       Live<List<Doc>>(repo.myRequests, (context, requests) {
         final list = [...requests]..sort((a, b) => '${b['createdAt']}'.compareTo('${a['createdAt']}'));
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (list.isNotEmpty) Section(tr('Your requests', 'آپ کی درخواستیں')),
-          for (final r in list)
-            Card(
-              child: ListTile(
-                leading: Icon(switch (r['status']) { 'approved' => Icons.check_circle, 'rejected' => Icons.cancel, 'cancelled' => Icons.block, _ => Icons.hourglass_top }),
-                title: Text('${r['childName']} · ${r['centreName']}'),
-                subtitle: Text(r['status'] == 'rejected' ? '${tr('Not approved', 'منظور نہیں')}: ${r['reason']}' : switch (r['status']) { 'approved' => tr('Approved', 'منظور'), 'cancelled' => tr('Cancelled', 'منسوخ'), _ => tr('Waiting for the therapist', 'معالج کے جواب کا انتظار') }),
-                trailing: r['status'] != 'pending'
-                    ? null
-                    : TextButton(
-                        onPressed: () async {
-                          if (await confirm(context, title: tr('Cancel request?', 'درخواست منسوخ؟'), message: '${r['childName']} · ${r['centreName']}', danger: true)) {
-                            await attempt(() => repo.cancelRequest(r['id']), success: tr('Request cancelled', 'درخواست منسوخ'));
-                          }
-                        },
-                        child: Text(tr('Cancel', 'منسوخ'))),
-              ),
-            ),
+          for (final r in list) _request(r),
         ]);
       }),
-      Section(tr('Request a therapist', 'معالج کو درخواست دیں')),
-      Form(
-        key: _form,
+      Section(tr('Have a code from your centre?', 'مرکز سے کوڈ ملا ہے؟')),
+      Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Live<List<Doc>>(repo.approvedCentres, (context, centres) => centres.isEmpty
-              ? Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(tr('No verified centres are available yet.', 'ابھی کوئی تصدیق شدہ مرکز دستیاب نہیں۔')))
-              : Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    initialValue: centres.any((c) => c['id'] == _centre) ? _centre : null,
-                    decoration: InputDecoration(labelText: tr('Therapy centre', 'تھراپی مرکز')),
-                    items: [for (final c in centres) DropdownMenuItem(value: c['id'] as String, child: Text('${c['name']} · ${c['city']}', overflow: TextOverflow.ellipsis))],
-                    onChanged: (v) => _centre = v,
-                  ),
-                )),
-          Field(_name, tr('Child’s name', 'بچے کا نام'), validator: Validators.name),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final now = repo.now();
-              final d = await showDatePicker(context: context, initialDate: _dob ?? DateTime(now.year - 5), firstDate: DateTime(now.year - 13), lastDate: now);
-              if (d != null) setState(() => _dob = d);
-            },
-            icon: const Icon(Icons.cake_outlined),
-            label: Text(_dob == null ? tr('Date of birth', 'تاریخ پیدائش') : dayKey(_dob!)),
-          ),
-          const SizedBox(height: 12),
-          Field(_notes, tr('Anything the therapist should know (optional)', 'کوئی اور بات (اختیاری)'), lines: 2, maxLength: 500),
-          BusyButton(label: tr('Send request', 'درخواست بھیجیں'), icon: Icons.send, onPressed: _send),
+          Field(_code, tr('8-character code', 'آٹھ حروف کا کوڈ'), icon: Icons.vpn_key_outlined, maxLength: 9, capital: TextCapitalization.characters),
+          BusyButton(tonal: true, label: tr('Link my child', 'بچہ منسلک کریں'), onPressed: () async {
+            if (await attempt(() => repo.claimChild(_code.text), success: tr('Child linked', 'بچہ منسلک ہو گیا'))) _code.clear();
+          }),
         ]),
       ),
-      Section(tr('Have a code from your centre?', 'مرکز سے کوڈ ملا ہے؟')),
-      Field(_code, tr('8-character code', 'آٹھ حروف کا کوڈ'), maxLength: 8),
-      BusyButton(tonal: true, label: tr('Link my child', 'بچہ منسلک کریں'), onPressed: () async {
-        if (await attempt(() => repo.claimChild(_code.text), success: tr('Child linked', 'بچہ منسلک ہو گیا'))) _code.clear();
+      Section(tr('Request a therapist', 'معالج کو درخواست دیں')),
+      Live<List<Doc>>(repo.approvedCentres, (context, centres) {
+        if (centres.isEmpty) return Notice(tr('No verified centres are available yet. Please check again later.', 'ابھی کوئی تصدیق شدہ مرکز دستیاب نہیں۔ بعد میں دیکھیں۔'), icon: Icons.local_hospital_outlined, tone: Tone.wait);
+        final sorted = [...centres]..sort((a, b) => '${a['city']}${a['name']}'.compareTo('${b['city']}${b['name']}'));
+        return Panel(
+          child: Form(
+            key: _form,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: centres.any((c) => c['id'] == _centre) ? _centre : null,
+                  decoration: InputDecoration(labelText: tr('Therapy centre', 'تھراپی مرکز'), prefixIcon: const Icon(Icons.local_hospital_outlined)),
+                  validator: (v) => v == null ? tr('Choose a therapy centre', 'مرکز منتخب کریں') : null,
+                  items: [for (final c in sorted) DropdownMenuItem(value: c['id'] as String, child: Text('${c['name']}, ${c['city']}', overflow: TextOverflow.ellipsis))],
+                  onChanged: (v) => _centre = v,
+                ),
+              ),
+              Field(_name, tr('Child’s name', 'بچے کا نام'), icon: Icons.child_care_rounded, validator: Validators.name, capital: TextCapitalization.words),
+              BirthDateField(value: _dob, now: repo.now(), error: _dobError, onChanged: (d) => setState(() {
+                    _dob = d;
+                    _dobError = Validators.childBirthDate(d, repo.now());
+                  })),
+              Field(_notes, tr('Anything the therapist should know (optional)', 'کوئی اور بات (اختیاری)'), lines: 2, maxLength: 500),
+              BusyButton(label: tr('Send request', 'درخواست بھیجیں'), icon: Icons.send_rounded, onPressed: _send),
+            ]),
+          ),
+        );
       }),
     ]);
   }

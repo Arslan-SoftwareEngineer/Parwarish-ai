@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../curriculum_game_shell.dart';
 import 'package:flutter/services.dart';
 import '../../../services/tts_service.dart';
 import '../../../services/localization_service.dart';
@@ -13,10 +14,7 @@ class FruitTile {
   final String id;
   FruitTier tier;
 
-  FruitTile({
-    required this.id,
-    required this.tier,
-  });
+  FruitTile({required this.id, required this.tier});
 
   String get titleEn {
     switch (tier) {
@@ -78,11 +76,7 @@ class FruitMergeGame extends StatefulWidget {
   final String? childId;
   final bool? isUrdu;
 
-  const FruitMergeGame({
-    super.key,
-    this.childId,
-    this.isUrdu,
-  });
+  const FruitMergeGame({super.key, this.childId, this.isUrdu});
 
   @override
   State<FruitMergeGame> createState() => _FruitMergeGameState();
@@ -123,6 +117,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
   }
 
   Future<void> _speakInstruction() async {
+    if (!mounted) return;
     final text = _isUrdu
         ? 'ایک جیسے پھلوں کو ایک دوسرے پر لائیں تاکہ نیا مزیدار پھل بنے!'
         : 'Drag or tap two identical fruits together to merge them into a bigger fruit!';
@@ -153,6 +148,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
           _executeMerge(sourceIndex: firstIndex, targetIndex: slotIndex);
         } else {
           HapticFeedback.lightImpact();
+          ActivityResult.miss();
           setState(() {
             _selectedTileId = tile.id;
           });
@@ -173,6 +169,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
     } else {
       // Non-matching drop: gentle haptic feedback
       HapticFeedback.lightImpact();
+      ActivityResult.miss();
     }
   }
 
@@ -190,9 +187,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
           : 'Squish! Two Strawberries merged into a sweet Orange!';
     } else {
       nextTier = FruitTier.apple;
-      speech = _isUrdu
-          ? 'واہ! دو مالٹے مل کر سنہرا سیب بن گئے!'
-          : 'Amazing! Two Oranges merged into a crisp Apple!';
+      speech = _isUrdu ? 'واہ! دو مالٹے مل کر سنہرا سیب بن گئے!' : 'Amazing! Two Oranges merged into a crisp Apple!';
     }
 
     setState(() {
@@ -218,19 +213,16 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
   }
 
   Future<void> _triggerCompletion() async {
+    if (!mounted) return;
     await Future.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
 
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
     setState(() {
       _isCompleted = true;
     });
 
-
-
-    final cheer = _isUrdu
-        ? 'شاباش! آپ نے کامیابی سے سیب بنا لیا!'
-        : 'Delicious! You created the magical Apple!';
+    final cheer = _isUrdu ? 'شاباش! آپ نے کامیابی سے سیب بنا لیا!' : 'Delicious! You created the magical Apple!';
     await TtsService.instance.speak(cheer, langCode: _isUrdu ? 'ur' : 'en');
   }
 
@@ -247,11 +239,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFFEF3C7),
-                    Color(0xFFFFF7ED),
-                    Color(0xFFDCFCE7),
-                  ],
+                  colors: [Color(0xFFFEF3C7), Color(0xFFFFF7ED), Color(0xFFDCFCE7)],
                 ),
               ),
             ),
@@ -266,11 +254,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
                 const SizedBox(height: 12),
 
                 // Main Wooden Fruit Tray
-                Expanded(
-                  child: Center(
-                    child: _buildWoodenFruitTray(),
-                  ),
-                ),
+                Expanded(child: Center(child: _buildWoodenFruitTray())),
 
                 // Instructions / Guide Footnote
                 _buildGuideFootnote(),
@@ -283,7 +267,6 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
           if (_isCompleted)
             CelebrationOverlay(
               moduleTitle: _isUrdu ? 'پھل ملانے کا مشن' : 'Fruit Merge Puzzle',
-              starsEarned: 50,
               onContinue: () => Navigator.of(context).pop(true),
             ),
         ],
@@ -291,54 +274,12 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
     );
   }
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            key: const Key('fruit_merge_back_btn'),
-            icon: const Icon(Icons.arrow_back_ios_rounded, color: AppTheme.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFEA580C).withOpacity(0.18),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.auto_fix_high_rounded, color: Color(0xFFEA580C), size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  _isUrdu ? 'پھلوں کا ملاپ' : 'Fruit Merge',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.volume_up_rounded, color: Color(0xFFEA580C)),
-            onPressed: _speakInstruction,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildHeader() => GameHeader(
+    title: _isUrdu ? 'پھلوں کا ملاپ' : 'Fruit Merge',
+    icon: Icons.auto_fix_high_rounded,
+    color: const Color(0xFFEA580C),
+    onSpeak: _speakInstruction,
+  );
 
   Widget _buildMergeRuleLegend() {
     return Container(
@@ -347,24 +288,21 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.95),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 3))],
         border: Border.all(color: const Color(0xFFFED7AA), width: 1.5),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildLegendItem(Icons.eco_rounded, const Color(0xFFEF4444), _isUrdu ? 'سٹرابیری' : 'Strawberry'),
-          const Icon(Icons.arrow_forward_rounded, size: 16, color: AppTheme.textSecondary),
-          _buildLegendItem(Icons.circle_rounded, const Color(0xFFEA580C), _isUrdu ? 'مالٹا' : 'Orange'),
-          const Icon(Icons.arrow_forward_rounded, size: 16, color: AppTheme.textSecondary),
-          _buildLegendItem(Icons.spa_rounded, const Color(0xFF10B981), _isUrdu ? 'سیب' : 'Apple'),
-        ],
+      child: FitWidth(
+        330,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildLegendItem(Icons.eco_rounded, const Color(0xFFEF4444), _isUrdu ? 'سٹرابیری' : 'Strawberry'),
+            const Icon(Icons.arrow_forward_rounded, size: 16, color: AppTheme.textSecondary),
+            _buildLegendItem(Icons.circle_rounded, const Color(0xFFEA580C), _isUrdu ? 'مالٹا' : 'Orange'),
+            const Icon(Icons.arrow_forward_rounded, size: 16, color: AppTheme.textSecondary),
+            _buildLegendItem(Icons.spa_rounded, const Color(0xFF10B981), _isUrdu ? 'سیب' : 'Apple'),
+          ],
+        ),
       ),
     );
   }
@@ -376,20 +314,13 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
         Container(
           width: 24,
           height: 24,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           child: Icon(icon, color: Colors.white, size: 14),
         ),
         const SizedBox(width: 4),
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textPrimary,
-          ),
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
         ),
       ],
     );
@@ -407,19 +338,11 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFFDE68A),
-                Color(0xFFFBBF24),
-                Color(0xFFD97706),
-              ],
+              colors: [Color(0xFFFDE68A), Color(0xFFFBBF24), Color(0xFFD97706)],
             ),
             borderRadius: BorderRadius.circular(36),
             boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFB45309).withOpacity(0.35),
-                blurRadius: 22,
-                offset: const Offset(0, 12),
-              ),
+              BoxShadow(color: const Color(0xFFB45309).withOpacity(0.35), blurRadius: 22, offset: const Offset(0, 12)),
             ],
             border: Border.all(color: const Color(0xFFFFFBEB), width: 3),
           ),
@@ -473,19 +396,10 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
           data: tile,
           feedback: Material(
             color: Colors.transparent,
-            child: Transform.scale(
-              scale: 1.15,
-              child: card,
-            ),
+            child: Transform.scale(scale: 1.15, child: card),
           ),
-          childWhenDragging: Opacity(
-            opacity: 0.25,
-            child: card,
-          ),
-          child: GestureDetector(
-            onTap: () => _onTileTapped(index),
-            child: card,
-          ),
+          childWhenDragging: Opacity(opacity: 0.25, child: card),
+          child: GestureDetector(onTap: () => _onTileTapped(index), child: card),
         );
       },
     );
@@ -512,23 +426,13 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
                     offset: const Offset(0, 4),
                   ),
                 ]
-              : [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
-                    blurRadius: 6,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+              : [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 6, offset: const Offset(0, 3))],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             // Cartoon Fruit Illustration
-            Expanded(
-              child: Center(
-                child: _buildCartoonFruitGraphic(tile),
-              ),
-            ),
+            Expanded(child: Center(child: _buildCartoonFruitGraphic(tile))),
             // Clean Floating Name Tag
             Container(
               margin: const EdgeInsets.only(bottom: 6),
@@ -536,20 +440,11 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
-                    blurRadius: 4,
-                  ),
-                ],
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 4)],
               ),
               child: Text(
                 _isUrdu ? tile.titleUr : tile.titleEn,
-                style: TextStyle(
-                  color: tile.primaryColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 10,
-                ),
+                style: TextStyle(color: tile.primaryColor, fontWeight: FontWeight.bold, fontSize: 10),
               ),
             ),
           ],
@@ -586,11 +481,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
                 gradient: const RadialGradient(
                   center: Alignment(-0.3, -0.3),
                   radius: 0.85,
-                  colors: [
-                    Color(0xFFF87171),
-                    Color(0xFFEF4444),
-                    Color(0xFFDC2626),
-                  ],
+                  colors: [Color(0xFFF87171), Color(0xFFEF4444), Color(0xFFDC2626)],
                 ),
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(20),
@@ -599,11 +490,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
                   bottomRight: Radius.circular(22),
                 ),
                 boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFDC2626).withOpacity(0.4),
-                    blurRadius: 6,
-                    offset: const Offset(0, 3),
-                  ),
+                  BoxShadow(color: const Color(0xFFDC2626).withOpacity(0.4), blurRadius: 6, offset: const Offset(0, 3)),
                 ],
               ),
               child: Stack(
@@ -623,14 +510,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
           // Green Calyx Leaves & Stem on top
           Positioned(
             top: 2,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildLeaf(-0.3),
-                _buildLeaf(0.0),
-                _buildLeaf(0.3),
-              ],
-            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [_buildLeaf(-0.3), _buildLeaf(0.0), _buildLeaf(0.3)]),
           ),
           // Curved Little Stem
           Positioned(
@@ -638,10 +518,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
             child: Container(
               width: 4,
               height: 8,
-              decoration: BoxDecoration(
-                color: const Color(0xFF15803D),
-                borderRadius: BorderRadius.circular(2),
-              ),
+              decoration: BoxDecoration(color: const Color(0xFF15803D), borderRadius: BorderRadius.circular(2)),
             ),
           ),
         ],
@@ -656,10 +533,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
       child: Container(
         width: 3,
         height: 4,
-        decoration: BoxDecoration(
-          color: const Color(0xFFFEF08A),
-          borderRadius: BorderRadius.circular(2),
-        ),
+        decoration: BoxDecoration(color: const Color(0xFFFEF08A), borderRadius: BorderRadius.circular(2)),
       ),
     );
   }
@@ -696,18 +570,10 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
                 gradient: const RadialGradient(
                   center: Alignment(-0.3, -0.4),
                   radius: 0.9,
-                  colors: [
-                    Color(0xFFFDBA74),
-                    Color(0xFFFB923C),
-                    Color(0xFFEA580C),
-                  ],
+                  colors: [Color(0xFFFDBA74), Color(0xFFFB923C), Color(0xFFEA580C)],
                 ),
                 boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFEA580C).withOpacity(0.4),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
-                  ),
+                  BoxShadow(color: const Color(0xFFEA580C).withOpacity(0.4), blurRadius: 8, offset: const Offset(0, 4)),
                 ],
               ),
               child: Stack(
@@ -752,10 +618,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
               child: Container(
                 width: 14,
                 height: 8,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF16A34A),
-                  borderRadius: BorderRadius.circular(6),
-                ),
+                decoration: BoxDecoration(color: const Color(0xFF16A34A), borderRadius: BorderRadius.circular(6)),
               ),
             ),
           ),
@@ -766,10 +629,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
             child: Container(
               width: 3,
               height: 6,
-              decoration: BoxDecoration(
-                color: const Color(0xFF78350F),
-                borderRadius: BorderRadius.circular(2),
-              ),
+              decoration: BoxDecoration(color: const Color(0xFF78350F), borderRadius: BorderRadius.circular(2)),
             ),
           ),
         ],
@@ -794,11 +654,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
                 gradient: const RadialGradient(
                   center: Alignment(-0.3, -0.4),
                   radius: 0.9,
-                  colors: [
-                    Color(0xFF6EE7B7),
-                    Color(0xFF34D399),
-                    Color(0xFF059669),
-                  ],
+                  colors: [Color(0xFF6EE7B7), Color(0xFF34D399), Color(0xFF059669)],
                 ),
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
@@ -828,11 +684,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
                   const Positioned(
                     right: 6,
                     top: 6,
-                    child: Icon(
-                      Icons.auto_awesome,
-                      color: Color(0xFFFEF08A),
-                      size: 14,
-                    ),
+                    child: Icon(Icons.auto_awesome, color: Color(0xFFFEF08A), size: 14),
                   ),
                 ],
               ),
@@ -845,10 +697,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
             child: Container(
               width: 4,
               height: 9,
-              decoration: BoxDecoration(
-                color: const Color(0xFF78350F),
-                borderRadius: BorderRadius.circular(2),
-              ),
+              decoration: BoxDecoration(color: const Color(0xFF78350F), borderRadius: BorderRadius.circular(2)),
             ),
           ),
 
@@ -861,10 +710,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
               child: Container(
                 width: 12,
                 height: 7,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF22C55E),
-                  borderRadius: BorderRadius.circular(6),
-                ),
+                decoration: BoxDecoration(color: const Color(0xFF22C55E), borderRadius: BorderRadius.circular(6)),
               ),
             ),
           ),
@@ -880,13 +726,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.92),
         borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 6, offset: const Offset(0, 2))],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -896,13 +736,7 @@ class _FruitMergeGameState extends State<FruitMergeGame> {
           Flexible(
             child: Text(
               _isUrdu ? 'پھلوں کو ملائیں تاکہ سیب بنے!' : 'Drag or tap two of the same fruit to merge!',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.textSecondary,
-              ),
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
             ),
           ),
         ],

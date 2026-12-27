@@ -1,6 +1,76 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/celebration_overlay.dart';
+
+export '../../widgets/celebration_overlay.dart' show ActivityResult;
+
+/// The same choices in a new order each time a game is opened, so a child
+/// learns the answer and not its place on the screen.
+class ChoiceMixer {
+  final int _seed = Random().nextInt(1 << 30);
+  List<T> call<T>(int round, List<T> choices) => [...choices]..shuffle(Random(_seed + round));
+}
+
+/// The bar at the top of a game: leave, what it is called, hear it again.
+class GameHeader extends StatelessWidget {
+  const GameHeader({super.key, required this.title, required this.icon, required this.color, required this.onSpeak, this.dark = false});
+  final String title;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onSpeak;
+
+  /// For games with a night-time background.
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = dark ? Colors.white : AppTheme.textPrimary;
+    final card = dark ? const Color(0xFF1E293B) : Colors.white;
+    Widget button(Key key, IconData icon, String label, Color back, Color front, VoidCallback onTap) => Tooltip(
+          message: label,
+          child: DecoratedBox(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: AppTheme.softCardShadow),
+            child: Material(
+              color: back,
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(key: key, onTap: onTap, borderRadius: BorderRadius.circular(16), child: SizedBox(width: 48, height: 48, child: Icon(icon, color: front, size: 24))),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(children: [
+        button(const Key('game_back_btn'), Icons.arrow_back_rounded, 'Back', card, ink, () => Navigator.of(context).pop()),
+        Expanded(
+          child: Center(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+              decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(20), boxShadow: AppTheme.softCardShadow),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, color: color, size: 22),
+                const SizedBox(width: 8),
+                Flexible(child: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink))),
+              ]),
+            ),
+          ),
+        ),
+        button(const Key('game_speak_btn'), Icons.volume_up_rounded, 'Hear it', color, Colors.white, onSpeak),
+      ]),
+    );
+  }
+}
+
+/// Artwork is drawn for one width. On a narrower phone this shrinks it whole
+/// instead of cutting off its edges.
+class FitWidth extends StatelessWidget {
+  const FitWidth(this.width, {super.key, required this.child});
+  final double width;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) => box.maxWidth >= width ? child : FittedBox(fit: BoxFit.fitWidth, child: SizedBox(width: width, child: child)));
+}
 
 /// Sensory-friendly scaffold shared by curriculum mini-games.
 class CurriculumGameScaffold extends StatelessWidget {
@@ -85,10 +155,11 @@ class CurriculumGameScaffold extends StatelessWidget {
                             children: [
                               Text(
                                 title,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 18,
+                                  fontSize: 17,
+                                  height: 1.15,
                                   fontWeight: FontWeight.w900,
                                   color: AppTheme.textPrimary,
                                 ),

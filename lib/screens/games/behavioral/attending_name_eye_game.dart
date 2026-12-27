@@ -39,7 +39,8 @@ class _StepSequenceRound {
 }
 
 /// Attending Skills + Multi-Step Receptive Instructions Game:
-/// Round 1: Eye-contact / Name-call focus ("Look at Buddy's eyes & tap What?").
+/// Round 1: a friend calls, and the child waves and answers. Eye contact is
+/// never asked for, because it is uncomfortable for many autistic children.
 /// Rounds 2-4: Gives Two Objects, 2-Step Instructions, & 3-Step Instructions.
 class AttendingNameEyeGame extends StatefulWidget {
   final String? childId;
@@ -54,11 +55,11 @@ class AttendingNameEyeGame extends StatefulWidget {
 class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
   late bool _isUrdu;
 
-  // Stage 0 = Name Call & Eye Contact Focus (5 gentle taps/seconds)
+  // Stage 0 = a friend calls: wave three times, then answer
   // Stage 1..3 = Multi-Step Instructions & Give Two Objects
   int _stageIndex = 0;
-  int _eyeFocusTaps = 0;
-  bool _askedWhat = false;
+  int _waves = 0;
+  bool _answered = false;
   final List<String> _tappedSteps = [];
   String? _gentleHint;
   bool _isCompleted = false;
@@ -72,21 +73,21 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
 
   static const List<_StepSequenceRound> _multiStepRounds = [
     _StepSequenceRound(
-      tagEn: 'Give Two Objects (Maurice p. 111)',
+      tagEn: 'Give two things',
       tagUr: 'دو چیزیں دیں',
       instructionEn: 'Give me the Green Ball AND the Red Apple!',
       instructionUr: 'مجھے سبز گیند اور لال سیب دونوں دیں!',
       requiredSequence: ['ball', 'apple'],
     ),
     _StepSequenceRound(
-      tagEn: '2-Step Instruction',
+      tagEn: 'Two steps',
       tagUr: 'دو مراحل والی ہدایت',
       instructionEn: 'First tap the Blue Star, THEN ring the Golden Bell!',
       instructionUr: 'پہلے نیلے ستارے کو چھوئیں، پھر سنہری گھنٹی بجائیں!',
       requiredSequence: ['star', 'bell'],
     ),
     _StepSequenceRound(
-      tagEn: '3-Step Instruction (Advanced)',
+      tagEn: 'Three steps',
       tagUr: 'تین مراحل والی ہدایت',
       instructionEn: 'Tap the Red Apple, then the Blue Star, then the Green Ball!',
       instructionUr: 'پہلے لال سیب، پھر نیلا ستارہ، اور آخر میں سبز گیند دبائیں!',
@@ -102,11 +103,12 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
   }
 
   Future<void> _speakStagePrompt() async {
+    if (!mounted) return;
     if (_stageIndex == 0) {
       await TtsService.instance.speak(
         _isUrdu
-            ? 'دوست نے آپ کا نام پکارا! اس کی آنکھوں پر ۵ بار توجہ سے ٹیپ کریں اور "جی؟" دبائیں!'
-            : 'Buddy is calling your name! Look at Buddy\'s eyes 5 times, then tap "What?"!',
+            ? 'دوست نے آپ کا نام پکارا! اسے ۳ بار چھو کر ہاتھ ہلائیں، پھر "جی؟" دبائیں!'
+            : 'Buddy is calling your name! Tap Buddy 3 times to wave hello, then tap "Yes?"',
         langCode: _isUrdu ? 'ur' : 'en',
       );
     } else {
@@ -118,38 +120,38 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
     }
   }
 
-  void _onTapEyes() {
-    if (_isCompleted || _stageIndex != 0 || _eyeFocusTaps >= 5) return;
+  void _onWave() {
+    if (_isCompleted || _stageIndex != 0 || _waves >= 3) return;
     HapticFeedback.lightImpact();
     setState(() {
-      _eyeFocusTaps++;
+      _waves++;
       _gentleHint = null;
     });
-    if (_eyeFocusTaps >= 5) {
+    if (_waves >= 3) {
       TtsService.instance.speak(
-        _isUrdu ? 'شاباش! اب "جی؟" کا بٹن دبائیں!' : 'Great looking! Now tap "What?" to answer!',
+        _isUrdu ? 'شاباش! اب "جی؟" کا بٹن دبائیں!' : 'Hello Buddy! Now tap "Yes?" to answer!',
         langCode: _isUrdu ? 'ur' : 'en',
       );
     }
   }
 
-  void _onTapWhatButton() {
+  void _onAnswer() {
     if (_isCompleted || _stageIndex != 0) return;
-    if (_eyeFocusTaps < 5) {
+    if (_waves < 3) {
       setState(() {
         _gentleHint = _isUrdu
-            ? 'پہلے دوست کی آنکھوں پر ۵ بار دیکھ کر ٹیپ کریں!'
-            : 'First look at Buddy\'s eyes and tap 5 times!';
+            ? 'پہلے دوست کو ۳ بار چھو کر ہاتھ ہلائیں!'
+            : 'First wave hello to Buddy 3 times!';
       });
       return;
     }
     HapticFeedback.mediumImpact();
     setState(() {
-      _askedWhat = true;
+      _answered = true;
       _gentleHint = null;
     });
     TtsService.instance.speak(
-      _isUrdu ? 'جی؟ بہت خوب!' : 'What? Awesome answering!',
+      _isUrdu ? 'جی؟ بہت خوب!' : 'Yes? Lovely answering!',
       langCode: _isUrdu ? 'ur' : 'en',
     );
     Future.delayed(const Duration(milliseconds: 700), () {
@@ -198,6 +200,7 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
       }
     } else {
       HapticFeedback.selectionClick();
+      ActivityResult.miss();
       final expectedId = round.requiredSequence[nextIdx];
       final expectedTarget = _targets.firstWhere((t) => t.id == expectedId);
       final hint = _stageIndex == 1
@@ -211,6 +214,7 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
   }
 
   Future<void> _completeGame() async {
+    if (!mounted) return;
     setState(() => _isCompleted = true);
   }
 
@@ -220,7 +224,7 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
 
     return CurriculumGameScaffold(
       title: _isUrdu ? 'توجہ اور سننے کا ہیرو' : 'Look & Listen Hero',
-      categoryLabel: _isUrdu ? 'توجہ اور ہدایات • رویہ کی مہارت' : 'Attending & Multi-Step • Behavioral Skills',
+      categoryLabel: _isUrdu ? 'توجہ اور ہدایات' : 'Look & Listen',
       currentRound: _stageIndex + 1,
       totalRounds: totalStages,
       accentColor: const Color(0xFF0284C7),
@@ -252,19 +256,19 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
           child: Column(
             children: [
               Text(
-                _isUrdu ? 'نام پکارنے پر آنکھوں میں دیکھیں' : 'Respond to Name & Hold Eye Focus',
+                _isUrdu ? 'دوست آپ کو بلا رہا ہے' : 'Buddy is calling your name',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
-                _isUrdu ? 'توجہ: $_eyeFocusTaps / 5 سیکنڈ' : 'Focus Seconds: $_eyeFocusTaps / 5',
+                _isUrdu ? 'ہاتھ ہلائیں: $_waves / 3' : 'Wave hello: $_waves / 3',
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF0284C7)),
               ),
               const SizedBox(height: 18),
               GestureDetector(
                 key: const Key('attending_eye_target'),
-                onTap: _onTapEyes,
+                onTap: _onWave,
                 child: Container(
                   width: 150,
                   height: 150,
@@ -298,14 +302,14 @@ class _AttendingNameEyeGameState extends State<AttendingNameEyeGame> {
                 height: 54,
                 child: ElevatedButton.icon(
                   key: const Key('attending_what_btn'),
-                  onPressed: _onTapWhatButton,
-                  icon: Icon(_askedWhat ? Icons.check_circle_rounded : Icons.record_voice_over_rounded),
+                  onPressed: _onAnswer,
+                  icon: Icon(_answered ? Icons.check_circle_rounded : Icons.record_voice_over_rounded),
                   label: Text(
-                    _isUrdu ? 'جی؟ میں سن رہا ہوں!' : 'Say "What?" (I\'m Listening!)',
+                    _isUrdu ? 'جی؟ میں سن رہا ہوں!' : '"Yes?" I am listening',
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _eyeFocusTaps >= 5 ? AppTheme.success : const Color(0xFF94A3B8),
+                    backgroundColor: _waves >= 3 ? AppTheme.success : const Color(0xFF94A3B8),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   ),

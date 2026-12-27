@@ -18,12 +18,29 @@ class Validators {
     return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(t) ? null : 'Please enter a valid email address';
   }
 
+  /// Often the first ones tried by someone guessing.
+  static const _common = {'password', 'passw0rd', 'qwerty', 'abcd', 'abc', 'pakistan', 'iloveyou', 'admin', 'welcome', 'parwarish', 'letmein'};
+
   /// Rules for new passwords only; sign-in must accept older ones.
-  static String? newPassword(String? v) {
+  static String? newPassword(String? v, {String? email}) {
     final t = v ?? '';
     if (t.length < 8) return 'Use at least 8 characters';
+    if (t.length > 128) return 'Use fewer than 128 characters';
     if (!RegExp(r'[A-Za-z]').hasMatch(t) || !RegExp(r'\d').hasMatch(t)) return 'Include a letter and a number';
+    final bare = t.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+    if (_common.contains(bare) || _common.contains(t.toLowerCase().replaceAll(RegExp(r'\d+$'), ''))) return 'This password is too easy to guess';
+    final own = (email ?? '').split('@').first.toLowerCase();
+    if (own.length >= 4 && t.toLowerCase().contains(own)) return 'Do not use your email in your password';
     return null;
+  }
+
+  /// 0 (unusable) to 3 (strong), for the meter under a new password.
+  static int passwordStrength(String v, {String? email}) {
+    if (newPassword(v, email: email) != null) return 0;
+    final mixed = RegExp(r'[a-z]').hasMatch(v) && RegExp(r'[A-Z]').hasMatch(v);
+    final symbol = RegExp(r'[^A-Za-z0-9]').hasMatch(v);
+    final extra = (v.length >= 12 ? 1 : 0) + (mixed ? 1 : 0) + (symbol ? 1 : 0);
+    return extra >= 2 ? 3 : 1 + extra;
   }
 
   /// Pakistani mobile numbers: 03XXXXXXXXX or +923XXXXXXXXX.

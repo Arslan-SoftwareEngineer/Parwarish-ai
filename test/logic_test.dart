@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parwarish_ai/core/validators.dart';
 import 'package:parwarish_ai/data/models.dart';
-import 'package:parwarish_ai/screens/parent/pin.dart';
+import 'package:parwarish_ai/core/constants/goal_catalog.dart';
+import 'package:parwarish_ai/screens/games/games_registry.dart';
+import 'package:parwarish_ai/screens/parent/pin_store.dart';
+import 'package:parwarish_ai/services/session_monitor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -50,15 +53,87 @@ void main() {
     expect(Validators.childBirthDate(null, now), isNotNull);
   });
 
-  test('PIN locks after five wrong tries and unlocks later', () async {
+  test('PIN locks after five wrong tries, longer each time', () async {
     SharedPreferences.setMockInitialValues({});
-    await PinStore.save('4821');
-    expect(await PinStore.check('4821', now: now), isNull);
-    for (var i = 0; i < 5; i++) {
-      expect(await PinStore.check('0000', now: now), isNotNull);
+    const pin = PinStore('mum');
+    await pin.save('4821');
+    expect(await pin.check('4821', now: now), isNull);
+    var time = now;
+    for (final wait in [1, 5, 15, 15]) {
+      for (var i = 0; i < 5; i++) {
+        expect(await pin.check('0000', now: time), isNotNull);
+      }
+      expect(await pin.check('4821', now: time.add(Duration(minutes: wait, seconds: -1))), contains('Locked'));
+      time = time.add(Duration(minutes: wait, seconds: 1));
     }
-    expect(await PinStore.check('4821', now: now), contains('Locked'));
-    expect(await PinStore.check('4821', now: now.add(const Duration(minutes: 2))), isNull);
-    expect((await SharedPreferences.getInstance()).getString('pin_hash'), isNot(contains('4821')));
+    expect(await pin.check('4821', now: time), isNull);
+    final p = await SharedPreferences.getInstance();
+    expect(p.getKeys().map((k) => '$k ${p.get(k)}').join(), isNot(contains('4821')), reason: 'only a hash is kept');
+  });
+
+  test('each parent on a shared phone has their own PIN and child mode', () async {
+    SharedPreferences.setMockInitialValues({});
+    await const PinStore('mum').save('4821');
+    expect(await const PinStore('dad').exists(), isFalse);
+    await ChildMode.enter('mum', 'kid');
+    final p = await SharedPreferences.getInstance();
+    expect(ChildMode.read(p, 'mum'), 'kid');
+    expect(ChildMode.read(p, 'dad'), isNull);
+    await ChildMode.leave();
+    expect(ChildMode.read(p, 'mum'), isNull);
+  });
+
+  test('guessable passwords are refused and strength is graded', () {
+    for (final bad in ['password1', 'Qwerty123', 'pakistan1', 'Parwarish1', '12345678a'.substring(0, 7)]) {
+      expect(Validators.newPassword(bad), isNotNull, reason: bad);
+    }
+    expect(Validators.newPassword('arslan99xx', email: 'arslan@x.pk'), contains('email'));
+    expect(Validators.newPassword('river7stone', email: 'arslan@x.pk'), isNull);
+    expect(Validators.passwordStrength('abc'), 0);
+    expect(Validators.passwordStrength('river7stone'), 1);
+    expect(Validators.passwordStrength('River7stone!Blue'), 3);
+  });
+
+  test('earned badges survive a missed day', () {
+    final child = {'streak': 1, 'bestStreak': 10, 'lastDay': '2026-02-20'};
+    expect(currentStreak(child, now), 0);
+    expect(bestStreak(child), 10);
+    expect(bestStreak({'streak': 5}), 5, reason: 'saved before best streaks existed');
+  });
+
+  test('every goal opens its game, or a lesson written for a child', () {
+    for (final g in GoalCatalog.all) {
+      final a = Activity.fromGoal(g);
+      final task = {'ref': a.ref, 'type': a.type, 'game': a.game, 'goalId': a.goalId};
+      if (g.gameId != null) {
+        expect(gameOf(task), g.gameId, reason: g.id);
+        // Tasks saved by the earlier version did not carry the game.
+        expect(gameOf({'ref': g.id, 'type': 'game', 'goalId': g.id}), g.gameId);
+      } else {
+        expect(gameOf(task), isNull);
+        expect(a.tip, isNotEmpty, reason: '${g.id} needs home practice text');
+      }
+      expect(a.titleUr, matches(RegExp('[\u0600-\u06FF]')), reason: '${g.id} needs an Urdu title');
+      expect(a.promptUr, matches(RegExp('[\u0600-\u06FF]')), reason: g.id);
+      expect(isGameTask(task), isFalse);
+      // The therapist's wording never reaches the family.
+      expect(a.title.toLowerCase(), isNot(anyOf(contains('mand'), contains('tact'), contains('compliance'), contains('desensit'))), reason: g.id);
+    }
+    expect(GamesRegistry.allGames.length, 20);
+  });
+
+  testWidgets('an idle dashboard warns, then signs out', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    var warned = 0, expired = 0;
+    final m = SessionMonitor(onWarn: () => warned++, onExpire: () => expired++)..start();
+    await t.pump(const Duration(minutes: 28));
+    m.touch();
+    await t.pump(const Duration(minutes: 28));
+    expect((warned, expired), (0, 0), reason: 'activity starts the clock again');
+    await t.pump(const Duration(minutes: 1, seconds: 1));
+    expect((warned, expired), (1, 0));
+    await t.pump(const Duration(minutes: 1));
+    expect((warned, expired), (1, 1));
+    m.stop();
   });
 }
