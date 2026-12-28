@@ -65,9 +65,8 @@ void main() {
     final ali = await repo.approveRequest(mine['Ali']!, level: 'Moderate', staffIds: [aide]);
     await repo.rejectRequest(mine['Zoya']!, 'No space this month');
     await repo.updateChild(ali, name: 'Ali Khan', level: 'Mild');
-    final old = await repo.addChildWithParent(childName: 'Sara', dob: dob, level: 'Severe', parentName: 'Her Mother', parentPhone: '03331234567');
-    final sara = (await repo.centreChildren(doc, staffOnly: false).first).firstWhere((c) => c['name'] == 'Sara')['id'] as String;
-    final code = await repo.renewCode(sara);
+    final sara = await repo.addChildWithParent(childName: 'Sara', dob: dob, level: 'Moderate to Severe', parentName: 'Her Mother', parentPhone: '03331234567', parentEmail: 'typo@x.pk');
+    await repo.setParentEmail(sara, mail('mum'));
     await repo.saveActivity(title: 'Blow bubbles', instructions: 'Blow slowly.');
     final custom = Activity.fromCentre((await repo.activities(doc).first).single);
     final goals = [for (final id in ['g_08_01', 'g_10_01']) Activity.fromGoal(GoalCatalog.goalById(id)!)];
@@ -87,10 +86,14 @@ void main() {
     await repo.saveReview(ali, summary: 'A good day', home: 'Wash hands together', publish: true);
 
     await as('mum');
-    expect((await repo.notes().first).map((n) => n['title']), containsAll(['Request approved', 'Request not approved', 'New activities', 'New review']));
+    expect((await repo.notes().first).map((n) => n['title']), containsAll(['Request approved', 'Request not approved', 'New activities', 'New report']));
     await repo.markRead([for (final n in await repo.notes().first) n['id'] as String]);
-    await expectLater(repo.claimChild(old), refused, reason: 'the replaced code is dead');
-    await repo.claimChild('${code.substring(0, 4)}-${code.substring(4)}');
+    expect((await repo.childrenForMyEmail().first).single['id'], sara);
+    await as('other');
+    expect(await repo.childrenForMyEmail().first, isEmpty);
+    await expectLater(repo.joinChild(sara), refused, reason: 'set up for another email address');
+    await as('mum');
+    await repo.joinChild(sara);
     expect((await repo.myChildren().first).length, 2);
     await repo.setBuddy(ali, 'lion');
     await repo.registerVisit(ali);
@@ -124,6 +127,6 @@ void main() {
     final log = [for (final e in await repo.auditLog().first) if ('${e['by']}'.endsWith('$run')) e['action']];
     expect(log, containsAll(['centre_approved', 'centre_rejected', 'centre_suspended', 'account_disabled', 'account_enabled', 'staff_off', 'child_added', 'child_removed', 'request_approved']));
     await as('doc');
-    await expectLater(repo.renewCode(sara), refused, reason: 'suspended');
+    await expectLater(repo.updateChild(sara, level: 'Mild'), refused, reason: 'suspended');
   });
 }

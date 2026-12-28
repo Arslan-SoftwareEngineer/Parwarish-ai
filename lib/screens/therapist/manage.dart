@@ -3,7 +3,6 @@ import '../../core/validators.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../ui/kit.dart';
-import 'child_detail.dart' show copyCode;
 
 Widget levelPicker(String value, ValueChanged<String> onChanged) => ChoiceRow<String>(label: 'Support level', options: [for (final l in supportLevels) (l, l)], value: value, onChanged: onChanged);
 
@@ -31,10 +30,10 @@ Future<void> addFamily(BuildContext context, String cid) async {
   String? dobError;
   var level = 'Moderate';
   final staff = <String>{};
-  final code = await sheet<String>(
+  await sheet(
     context,
     title: 'Add a child and parent',
-    subtitle: 'For families who have not used the app yet. You get a code to give them.',
+    subtitle: 'For families who have not used the app yet. The profile appears in the parent’s app when they sign up and confirm this email.',
     (c, set) => [
       Form(
         key: form,
@@ -47,7 +46,7 @@ Future<void> addFamily(BuildContext context, String cid) async {
           levelPicker(level, (l) => set(() => level = l)),
           Field(parent, 'Parent’s name', icon: Icons.person_outline_rounded, validator: Validators.name, capital: TextCapitalization.words),
           Field(phone, 'Parent’s mobile', icon: Icons.phone_outlined, validator: Validators.phone, keyboard: TextInputType.phone, hint: '03001234567'),
-          Field(email, 'Parent’s email (optional)', icon: Icons.mail_outline_rounded, keyboard: TextInputType.emailAddress, validator: (v) => (v ?? '').trim().isEmpty ? null : Validators.email(v)),
+          Field(email, 'Parent’s email', icon: Icons.mail_outline_rounded, keyboard: TextInputType.emailAddress, validator: Validators.email),
           staffPicker(repo, cid, staff, set),
           BusyButton(
             label: 'Create profile',
@@ -55,30 +54,14 @@ Future<void> addFamily(BuildContext context, String cid) async {
               final ok = form.currentState!.validate();
               set(() => dobError = Validators.childBirthDate(dob, repo.now()));
               if (!ok || dobError != null) return;
-              String? made;
-              if (await attempt(() async => made = await repo.addChildWithParent(childName: child.text, dob: dob, level: level, parentName: parent.text, parentPhone: phone.text, parentEmail: email.text, staffIds: staff.toList()), success: 'Child profile created') && c.mounted) {
-                Navigator.pop(c, made);
+              if (await attempt(() => repo.addChildWithParent(childName: child.text, dob: dob, level: level, parentName: parent.text, parentPhone: phone.text, parentEmail: email.text, staffIds: staff.toList()), success: 'Child profile created') && c.mounted) {
+                Navigator.pop(c);
               }
             },
           ),
         ]),
       ),
     ],
-  );
-  if (code == null || !context.mounted) return;
-  await showDialog<void>(
-    context: context,
-    builder: (d) => AlertDialog(
-      icon: const Icon(Icons.vpn_key_rounded, size: 34),
-      title: const Text('Parent link code', textAlign: TextAlign.center),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('The parent signs up in the app and enters this code once. It works for 14 days.', textAlign: TextAlign.center),
-        const SizedBox(height: 16),
-        SelectableText(code, style: Theme.of(d).textTheme.headlineMedium?.copyWith(letterSpacing: 4)),
-      ]),
-      actionsAlignment: MainAxisAlignment.center,
-      actions: [OutlinedButton.icon(onPressed: () => copyCode(code), icon: const Icon(Icons.copy_rounded, size: 18), label: const Text('Copy')), FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Done'))],
-    ),
   );
 }
 

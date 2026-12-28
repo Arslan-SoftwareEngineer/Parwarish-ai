@@ -176,16 +176,21 @@ void main() {
     await expectLater(repo.approveRequest(id, level: 'Mild'), denied('already handled'));
   });
 
-  test('link code works once', () async {
+  test('a child set up by the therapist joins the parent with that email', () async {
     await as('t@x.pk');
-    Future<String> add() => repo.addChildWithParent(childName: 'Sara', dob: DateTime(2021, 1, 1), level: 'Mild', parentName: 'Mum', parentPhone: '03331234567');
-    final code = await add();
+    Future<String> add([String email = 'P@x.pk ']) => repo.addChildWithParent(childName: 'Sara', dob: DateTime(2021, 1, 1), level: 'Moderate to Severe', parentName: 'Mum', parentPhone: '03331234567', parentEmail: email);
+    await expectLater(add(''), denied('mail'));
+    final id = await add();
     await expectLater(add(), denied('already enrolled'));
-    await as('p@x.pk');
-    await repo.claimChild(' ${code.toLowerCase()} ');
-    expect((await repo.myChildren().first).single['name'], 'Sara');
     await as('q@x.pk');
-    await expectLater(repo.claimChild(code), denied('already used'));
+    expect(await repo.childrenForMyEmail().first, isEmpty);
+    await as('p@x.pk');
+    expect((await repo.childrenForMyEmail().first).single['id'], id);
+    await repo.joinChild(id);
+    expect((await repo.myChildren().first).single['name'], 'Sara');
+    expect(await repo.childrenForMyEmail().first, isEmpty);
+    await as('t@x.pk');
+    await expectLater(repo.setParentEmail(id, 'q@x.pk'), denied('already linked'));
   });
 
   test('unverified centre and disabled account are blocked', () async {
@@ -218,20 +223,47 @@ void main() {
     expect((await store.list('children')).length, 1);
   });
 
-  test('link codes expire and can be renewed', () async {
+  test('a wrong parent email can be corrected before anyone joins', () async {
     await as('t@x.pk');
-    final old = await repo.addChildWithParent(childName: 'Sara', dob: DateTime(2021, 1, 1), level: 'Mild', parentName: 'Mum', parentPhone: '03331234567');
-    now = now.add(const Duration(days: 15));
+    final id = await repo.addChildWithParent(childName: 'Sara', dob: DateTime(2021, 1, 1), level: 'Mild', parentName: 'Mum', parentPhone: '03331234567', parentEmail: 'typo@x.pk');
+    await expectLater(repo.setParentEmail(id, 'nonsense'), denied('valid email'));
+    await repo.setParentEmail(id, ' P@X.pk');
     await as('p@x.pk');
-    await expectLater(repo.claimChild(old), denied('expired'));
-    await as('t@x.pk');
-    final child = (await store.list('children')).single['id'];
-    final fresh = await repo.renewCode(child);
+    expect((await repo.childrenForMyEmail().first).single['name'], 'Sara');
+  });
+
+  test('a report copies what the child did and keeps it', () async {
+    final child = await enrol();
+    await repo.assign(child, [game, Activity.games().firstWhere((a) => a.ref == 'pop_bubbles')], start: now, slot: 'morning');
     await as('p@x.pk');
-    await expectLater(repo.claimChild(old), denied('not valid'));
-    await repo.claimChild(fresh);
+    final id = (await repo.tasks(child).first).firstWhere((t) => t['ref'] == 'wash_hands')['id'] as String;
+    await repo.completeTask(child, id, seconds: 90, struggles: 2);
     await as('t@x.pk');
-    await expectLater(repo.renewCode(child), denied('already linked'));
+    Future<void> save({String? date, String help = 'little', String mood = 'calm', bool publish = true}) =>
+        repo.saveReview(child, date: date, summary: 'Good day', next: 'Shorter steps', activityNotes: {id: (help, ' Needed a cue for soap. ')}, observed: {'mood': mood}, publish: publish);
+    await expectLater(save(help: 'tons'), denied('help'));
+    await expectLater(save(mood: 'angry'), denied('Mood'));
+    await expectLater(save(date: '2026-05-05'), denied('not come yet'));
+    await save(publish: false);
+    await as('p@x.pk');
+    expect(await repo.reviews(child, publishedOnly: true).first, isEmpty);
+    await as('t@x.pk');
+    await save();
+    now = now.add(const Duration(days: 1));
+    await as('p@x.pk');
+    await repo.completeTask(child, id, seconds: 500, struggles: 9);
+    final report = (await repo.reviews(child, publishedOnly: true).first).single;
+    final rows = (report['activities'] as List).cast<Map<String, dynamic>>();
+    expect(rows.length, 2);
+    final wash = rows.firstWhere((a) => a['task'] == id);
+    expect((wash['done'], wash['seconds'], wash['tries'], wash['help'], wash['note']), (true, 90, 2, 'little', 'Needed a cue for soap.'));
+    expect(rows.firstWhere((a) => a['task'] != id)['done'], isFalse);
+    expect(rows.first.keys, isNot(contains('goalTitle')), reason: 'families do not see the clinical goal');
+    expect((report['mood'], report['attention'], report['next']), ('calm', '', 'Shorter steps'));
+    expect((await repo.notes().first).map((n) => n['title']), contains('New report'));
+    await as('t@x.pk');
+    await repo.saveReview(child, date: '2026-05-04', summary: 'Corrected', publish: true);
+    expect((await repo.reviews(child, publishedOnly: true).first).single['summary'], 'Corrected', reason: 'one report a day');
   });
 
   test('a parent cannot send endless or repeated requests', () async {

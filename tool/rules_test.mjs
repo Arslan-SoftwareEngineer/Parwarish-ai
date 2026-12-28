@@ -20,6 +20,7 @@ const value = (v) =>
   Array.isArray(v) ? { arrayValue: { values: v.map(value) } }
   : typeof v === 'boolean' ? { booleanValue: v }
   : typeof v === 'number' ? { integerValue: String(v) }
+  : v && typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, value(x)])) } }
   : { stringValue: v };
 
 async function call(token, method, url, body) {
@@ -105,7 +106,7 @@ await deny('therapist cannot approve itself', merge(doc, 'centres/doc', { status
 await deny('parent cannot approve a centre', merge(mum, 'centres/doc', { status: 'approved' }));
 await deny('parent cannot see a waiting centre', get(mum, 'centres/doc'));
 await deny('parent cannot read registration details', get(mum, 'verifications/doc'));
-const child = { centreId: 'doc', centreName: 'Centre', name: 'Kid', dob: '2020-01-01', level: 'Mild', parentUid: '', parentName: 'Her Mum', parentPhone: '', parentEmail: '', requestId: '', inviteCode: 'ABCD2345', inviteExpires: Date.now() + 86400000, staffIds: [], buddy: '', streak: 0, bestStreak: 0, lastDay: '', createdAt: AT };
+const child = { centreId: 'doc', centreName: 'Centre', name: 'Kid', dob: '2020-01-01', level: 'Mild', parentUid: '', parentName: 'Her Mum', parentPhone: '', parentEmail: 'mum@test.pk', requestId: '', staffIds: [], buddy: '', streak: 0, bestStreak: 0, lastDay: '', createdAt: AT };
 const invite = { centreId: 'doc', name: 'Hira Khan', phone: '03111234567', title: 'Aide', email: 'nurse@test.pk' };
 await deny('unapproved therapist cannot add a child', set(doc, 'children/early', child));
 await deny('unapproved therapist cannot invite staff', set(doc, 'staffInvites/nurse@test.pk', invite));
@@ -141,7 +142,7 @@ await deny('parent cannot approve their own request', merge(mum, 'requests/r1', 
 await allow('therapist lists requests', list(doc, 'requests', { centreId: 'doc' }));
 await deny('another therapist cannot read them', list(doc2, 'requests', { centreId: 'doc' }));
 await deny('another parent cannot read them', get(dad, 'requests/r1'));
-const enrolled = { ...child, name: 'Ali', parentUid: 'mum', parentName: 'Ayesha', requestId: 'r1', inviteCode: '', inviteExpires: 0 };
+const enrolled = { ...child, name: 'Ali', parentUid: 'mum', parentName: 'Ayesha', requestId: 'r1' };
 await deny('approval without creating the child', merge(doc, 'requests/r1', { status: 'approved', childId: 'nobody' }));
 await deny('child pushed onto a parent who never asked', set(doc, 'children/k9', { ...enrolled, parentUid: 'dad' }));
 await allow('therapist approves and creates the child together', commit(doc, save('children/k1', enrolled), save('requests/r1', { status: 'approved', childId: 'k1' }, true)));
@@ -149,20 +150,29 @@ await deny('the same request cannot be used twice', set(doc, 'children/k8', enro
 await deny('a closed request cannot be reopened', merge(mum, 'requests/r1', { status: 'pending' }));
 await allow('therapist declines with a reason', merge(doc, 'requests/r2', { status: 'rejected', reason: 'No space' }));
 
-// ------------------------------------------------------------- link codes
-await allow('therapist enrols a family with a code', commit(doc, save('children/k2', child), save('childInvites/ABCD2345', { childId: 'k2', expires: child.inviteExpires })));
-await deny('code for another centre’s child', set(doc2, 'childInvites/ZZZZ2222', { childId: 'k2', expires: 1 }));
-await deny('codes cannot be listed', list(mum, 'childInvites'));
-await deny('linking with a wrong code', merge(mum, 'children/k2', { parentUid: 'mum', claimCode: 'WRONG234' }));
-await deny('linking another person', merge(mum, 'children/k2', { parentUid: 'dad', claimCode: 'ABCD2345' }));
-await deny('taking other fields while linking', merge(mum, 'children/k2', { parentUid: 'mum', claimCode: 'ABCD2345', level: 'Severe' }));
-await deny('burning a code without linking', del(mum, 'childInvites/ABCD2345'));
-await allow('therapist makes a new code', commit(doc, save('children/k2', { inviteCode: 'NEWC2345', inviteExpires: Date.now() - 1000 }, true), save('childInvites/NEWC2345', { childId: 'k2', expires: 1 }), gone('childInvites/ABCD2345')));
-await deny('an expired code does not link', merge(mum, 'children/k2', { parentUid: 'mum', claimCode: 'NEWC2345' }));
-await merge(doc, 'children/k2', { inviteCode: 'NEWC2345', inviteExpires: Date.now() + 100000 });
-await allow('parent links and uses up the code', commit(mum, save('children/k2', { parentUid: 'mum', claimCode: 'NEWC2345' }, true), gone('childInvites/NEWC2345')));
-await deny('a linked child cannot be linked again', merge(dad, 'children/k2', { parentUid: 'dad', claimCode: 'NEWC2345' }));
-await deny('no new code once a parent is linked', merge(doc, 'children/k2', { inviteCode: 'AAAA2222', inviteExpires: 1 }));
+// --------------------------------------- a family added by the therapist
+await deny('a profile with no parent email', set(doc, 'children/k2', { ...child, parentEmail: '' }));
+await deny('a profile with a broken parent email', set(doc, 'children/k2', { ...child, parentEmail: 'not an email' }));
+await deny('a level that does not exist', set(doc, 'children/k2', { ...child, level: 'Very severe' }));
+await allow('therapist adds a child for a parent’s email', set(doc, 'children/k2', { ...child, level: 'Moderate to Severe', parentEmail: 'typo@test.pk' }));
+await deny('the parent sees nothing until the email is theirs', get(mum, 'children/k2'));
+await deny('another therapist cannot change the email', merge(doc2, 'children/k2', { parentEmail: 'doc2@test.pk' }));
+await deny('a parent cannot change the email', merge(dad, 'children/k2', { parentEmail: 'dad@test.pk' }));
+await allow('therapist corrects the email', merge(doc, 'children/k2', { parentEmail: 'mum@test.pk' }));
+await deny('another parent cannot read the profile', get(dad, 'children/k2'));
+await deny('another parent cannot take the profile', merge(dad, 'children/k2', { parentUid: 'dad' }));
+await deny('nobody can list profiles waiting for others', list(dad, 'children', { parentUid: '', parentEmail: 'mum@test.pk' }));
+await deny('nobody can list every waiting profile', list(mum, 'children', { parentUid: '' }));
+await deny('an unconfirmed email does not open the profile', get(person('mum', { verified: false }), 'children/k2'));
+await deny('an unconfirmed email cannot take the profile', merge(person('mum', { verified: false }), 'children/k2', { parentUid: 'mum' }));
+await deny('joining in another person’s name', merge(mum, 'children/k2', { parentUid: 'dad' }));
+await deny('changing other fields while joining', merge(mum, 'children/k2', { parentUid: 'mum', level: 'Mild' }));
+await deny('no tasks before joining', list(mum, 'children/k2/tasks'));
+await allow('the parent finds the profile by their own email', list(mum, 'children', { parentUid: '', parentEmail: 'mum@test.pk' }));
+await allow('the parent joins', merge(mum, 'children/k2', { parentUid: 'mum' }));
+await deny('a joined child cannot be taken again', merge(dad, 'children/k2', { parentUid: 'dad' }));
+await deny('the email is fixed once a parent joined', merge(doc, 'children/k2', { parentEmail: 'dad@test.pk' }));
+await deny('link codes are gone', set(doc, 'childInvites/ABCD2345', { childId: 'k2', expires: 1 }));
 
 // ------------------------------------------------------------------ staff
 await deny('therapist cannot invite itself', set(doc, 'staffInvites/doc@test.pk', { ...invite, email: 'doc@test.pk' }));
@@ -228,6 +238,15 @@ await deny('review filed under another date', set(doc, 'children/k1/reviews/2026
 await deny('very long review', set(doc, 'children/k1/reviews/2026-01-01', review('Name Person', true, { summary: 'x'.repeat(1001) })));
 await allow('therapist publishes', set(doc, 'children/k1/reviews/2026-01-01', review('Name Person', true)));
 await allow('parent reads the published review', get(mum, 'children/k1/reviews/2026-01-01'));
+const detailed = { next: 'Shorter steps', mood: 'calm', attention: 'good', communication: 'some', instructions: 'hard', activities: [{ task: 't1', title: 'Wash Hands', done: true, seconds: 90, tries: 2, help: 'little', note: 'Needed a cue' }] };
+await allow('therapist sends a detailed report', set(doc, 'children/k1/reviews/2026-01-01', review('Name Person', true, detailed)));
+await deny('a mood that does not exist', set(doc, 'children/k1/reviews/2026-01-01', review('Name Person', true, { ...detailed, mood: 'angry' })));
+await deny('a rating that does not exist', set(doc, 'children/k1/reviews/2026-01-01', review('Name Person', true, { ...detailed, attention: '11/10' })));
+await deny('activities that are not a list', set(doc, 'children/k1/reviews/2026-01-01', review('Name Person', true, { ...detailed, activities: 'none' })));
+await deny('a report with hundreds of activities', set(doc, 'children/k1/reviews/2026-01-01', review('Name Person', true, { ...detailed, activities: Array(41).fill({ title: 'x' }) })));
+await deny('a report with extra fields', set(doc, 'children/k1/reviews/2026-01-01', review('Name Person', true, { ...detailed, file: 'x' })));
+await deny('parent cannot change a report', merge(mum, 'children/k1/reviews/2026-01-01', { summary: 'changed' }));
+await deny('another parent cannot read a report', get(dad, 'children/k1/reviews/2026-01-01'));
 await deny('parent cannot write a review', set(mum, 'children/k1/reviews/2026-01-02', review('Ayesha', true)));
 await deny('staff cannot change a published review', set(nurse, 'children/k1/reviews/2026-01-01', review('Hira Khan', false)));
 
@@ -257,13 +276,12 @@ const old = { centreId: 'doc', centreName: 'Centre', name: 'Old Kid', dob: '2020
 await seed('children/o1', old);
 await seed('children/o1/tasks/t1', { ref: 'wash_hands', type: 'game', title: 'Wash Hands', titleUr: '', prompt: '', promptUr: '', interaction: 'touch', video: '', date: '2026-01-01', slot: 'morning', status: 'assigned', assignedBy: 'doc', durationSec: 0, struggles: 0 });
 await seed('children/o2', { ...old, parentUid: '', inviteCode: 'OLDC2345' });
-await seed('childInvites/OLDC2345', { childId: 'o2' });
 await allow('streak carries on from an older profile', merge(dad, 'children/o1', { streak: 4, bestStreak: 4, lastDay: '2026-01-02' }));
 await allow('an older task can be completed', merge(dad, 'children/o1/tasks/t1', done));
 await allow('an older profile can be edited', merge(doc, 'children/o1', { level: 'Moderate' }));
-await deny('an older code has no end date, so it no longer links', merge(dad, 'children/o2', { parentUid: 'dad', claimCode: 'OLDC2345' }));
-await allow('the therapist replaces it', commit(doc, save('children/o2', { inviteCode: 'FRSH2345', inviteExpires: Date.now() + 100000 }, true), save('childInvites/FRSH2345', { childId: 'o2', expires: Date.now() + 100000 }), gone('childInvites/OLDC2345')));
-await allow('and the parent links', commit(dad, save('children/o2', { parentUid: 'dad', claimCode: 'FRSH2345' }, true), gone('childInvites/FRSH2345')));
+await deny('an old link code no longer works', merge(dad, 'children/o2', { parentUid: 'dad', claimCode: 'OLDC2345' }));
+await allow('the therapist adds the parent’s email instead', merge(doc, 'children/o2', { parentEmail: 'dad@test.pk' }));
+await allow('and the parent joins', merge(dad, 'children/o2', { parentUid: 'dad' }));
 
 // ------------------------------------------------------- taking access away
 await allow('therapist turns staff off', merge(doc, 'centres/doc/staff/nurse', { active: false }));

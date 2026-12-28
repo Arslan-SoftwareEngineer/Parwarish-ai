@@ -38,7 +38,7 @@ flowchart LR
     T([Therapist]) -- "sets today's tasks" --> C([Child])
     C -- "plays and practises" --> P([Parent])
     P -- "follows progress" --> T
-    T -- "publishes a review" --> P
+    T -- "sends a PDF report" --> P
 ```
 
 1. The **therapist** sets the day's tasks.
@@ -63,8 +63,9 @@ flowchart LR
 ### Parents <sub>(phone app)</sub>
 
 - A short **animated welcome** on first launch
-- Join a verified centre by *sending a request*, or with a *code from the centre*
-- Today's progress, the last 7 days, *where more help was needed*, and published reviews
+- Join a verified centre by *sending a request* that the therapist approves
+- Today's progress, **games completed and tasks done** by week or month, and *where more help was needed*
+- Every report from the therapist kept as a **PDF** to open, save, print or share, in English or Urdu
 - A **PIN-locked child space**, so the child can't wander into parent screens
 - Language, colour, dark mode and text size, set per phone
 
@@ -79,7 +80,7 @@ flowchart LR
 ### Therapists <sub>(web and phone)</sub>
 
 - Approve parent requests or add a family directly
-- A page for each child: **analytics**, **activities**, **games** and **daily review**
+- A page for each child: **analytics**, **activities**, **games** and **daily reports**
 - Goals open the game that practises them, and your own activities sit alongside
 - A weekly schedule with *no double booking*
 - Staff invitations, with each staff member limited to **their own children**
@@ -96,7 +97,7 @@ flowchart LR
 |:--|:--:|:--:|:--:|:--:|
 | Follow a child's progress | own child | centre | assigned | |
 | Assign tasks | | **yes** | assigned | |
-| Publish reviews | | **yes** | *drafts only* | |
+| Send reports | | **yes** | *drafts only* | |
 | Manage staff | | **yes** | | |
 | Approve centres | | | | **yes** |
 
@@ -104,9 +105,10 @@ flowchart LR
 
 - **Email verification** before anything else opens, plus Google sign-in
 - Therapists **cannot use the portal** until an admin approves them, and staff join **by invitation only**
-- **Firestore security rules** repeat every check on the server: who may write, which fields, and how long. A changed app gets refused. *168 checks*, most of them attacks, run against them in `tool/rules_test.mjs`
+- **Firestore security rules** repeat every check on the server: who may write, which fields, and how long. A changed app gets refused. *186 checks*, most of them attacks, run against them in `tool/rules_test.mjs`
 - Steps that belong together are saved **together or not at all**
-- Common passwords are refused, link codes stop working after **14 days**, and a wrong PIN locks for longer each time
+- A child set up by a therapist opens only for the parent who **confirmed that email address**
+- Common passwords are refused, and a wrong PIN locks for longer each time
 - The portal **signs out by itself** after 30 minutes without use
 - Camera pictures of the child are *never recorded or uploaded*
 - The app ships with **no sample data**
@@ -155,6 +157,8 @@ python3 tool/deploy_web.py path/to/key.json iphone   # parent app preview for iP
 > Keep the service account key **outside the repository**.
 
 Vercel also builds the portal on every push to `main`.
+
+To present the app with something in it, `python3 tool/demo_data.py path/to/key.json` adds one demo parent with two children to the live database, and `remove` at the end takes them out again.
 
 </details>
 

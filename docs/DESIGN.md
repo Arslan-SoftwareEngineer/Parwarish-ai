@@ -15,7 +15,7 @@ A step that touches several records goes through `store.commit`, one save that s
 ## Flows
 
 1. Parent signs up, verifies email, picks a verified centre and sends a request. The therapist approves it and sets support level and staff.
-2. Or the therapist adds the family and gives the parent an 8 character code. It works once, for 14 days, and can be renewed.
+2. Or the therapist adds the family with the parent's email. When a parent signs up and confirms that address, the profile joins their account by itself. The therapist can correct the address until then.
 3. Therapist registers with an AHPC or PMDC number. An admin approves before anything else works.
 4. Therapist invites staff by email. The person signs up with that email, verifies it and accepts.
 5. Parent sets a 4 digit PIN and opens Child Space. The child picks a secret buddy. Five wrong PINs lock it for 1 minute, then 5, then 15. Each parent on a shared phone has their own PIN.
@@ -29,17 +29,18 @@ A step that touches several records goes through `store.commit`, one save that s
 | centres/{id}/staff, activities, shifts | team, custom lessons, weekly sessions |
 | verifications/{uid} | council, registration number, certificate photo |
 | requests/{id} | parent's enrolment request |
-| staffInvites/{email}, childInvites/{code} | one-time joins |
+| staffInvites/{email} | one-time staff invitations |
 | children/{id} | centre, parent, level, staff, buddy, streak, best streak |
 | children/{id}/tasks/{date_slot_activity} | assigned work and results |
-| children/{id}/reviews/{date} | draft or published review |
+| children/{id}/reviews/{date} | the day's report, draft or sent: a copy of what the child did with the help needed and a note for each activity, observations, and the therapist's words |
 | users/{uid}/notes | in-app notifications |
 | audit/{id} | who approved, removed or disabled what, with the server's time |
 
 ## Rules the code enforces
 
-- Only the therapist adds, edits or removes children and publishes reviews. Staff assign tasks and save review drafts for their own children.
-- A parent sees only their own children and only published reviews.
+- Only the therapist adds, edits or removes children and sends reports. Staff assign tasks and save report drafts for their own children.
+- A parent sees only their own children and only reports that were sent.
+- A report keeps the results as they were when it was saved. `reports/report_pdf.dart` turns it into a PDF on the phone or in the browser each time it is opened, so no files are stored online.
 - A task cannot be assigned twice for the same day and time, or in the past.
 - Completed tasks cannot be removed.
 - Leaving an activity early records nothing.
@@ -59,7 +60,7 @@ A step that touches several records goes through `store.commit`, one save that s
 | Someone registers as a therapist, staff or admin | Admin approval, invitation by email, and rules that refuse the role |
 | A changed app or a script | Rules check the person, the fields and their size on every write |
 | Unverified email address | Nothing but the person's own profile opens |
-| Guessed or old link code | One time use, 14 days, cannot be listed |
+| Someone else opens a child set up by a therapist | Only the confirmed owner of the email the therapist entered can read or join it |
 | Laptop left open in the clinic | Sign-out after 30 minutes without use, with a warning |
 | Child leaves the child space | Parent PIN, stored as a salted hash |
 | Page shown inside another site | Security headers on every page |

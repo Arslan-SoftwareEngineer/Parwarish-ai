@@ -101,6 +101,34 @@ void main() {
     expect(bestStreak({'streak': 5}), 5, reason: 'saved before best streaks existed');
   });
 
+  test('analytics opens on the last week with something completed', () {
+    Map<String, dynamic> task(String date, [String status = 'done']) => {'date': date, 'status': status};
+    final now = DateTime(2026, 12, 28, 21);
+    final tasks = [task('2026-12-18'), task('2026-12-19'), task('2026-12-19', 'assigned'), task('2026-12-28', 'assigned')];
+    final back = periodsSinceActivity(tasks, now, 7);
+    expect(back, 1);
+    final week = Period.ago(now, 7, back);
+    expect((week.from, week.to), ('2026-12-15', '2026-12-21'));
+    expect(week.of(tasks).length, 3);
+    expect(week.bars(now).map((b) => b.of(tasks).length), [0, 0, 0, 1, 2, 0, 0]);
+    final month = Period.ago(now, 30, 0);
+    expect((month.from, month.bars(now).length, month.bars(now).last.to), ('2026-11-29', 6, '2026-12-28'));
+    final everything = Period.ago(now, 0, 0);
+    expect(everything.of(tasks).length, 4);
+    expect((everything.bars(now).first.from, everything.bars(now).last.to), ('2026-07-01', '2026-12-31'));
+    expect(periodsSinceActivity([task('2026-12-28', 'assigned')], now, 7), 0);
+    expect(periodsSinceActivity([task('2026-12-22')], now, 7), 0, reason: 'six days ago is still this week');
+  });
+
+  test('every support level has a starting set of games', () {
+    final games = {for (final g in Activity.games()) g.ref};
+    for (final level in supportLevels) {
+      expect(defaultGamesFor(level).length, 3);
+      expect(games, containsAll(defaultGamesFor(level)));
+    }
+    expect(supportLevels, contains('Moderate to Severe'));
+  });
+
   test('every goal opens its game, or a lesson written for a child', () {
     for (final g in GoalCatalog.all) {
       final a = Activity.fromGoal(g);

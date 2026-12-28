@@ -50,7 +50,7 @@ mixin RequestOps on RepoCore, NoticeOps, CentreOps, ChildOps {
   Future<String> approveRequest(String id, {required String level, List<String> staffIds = const []}) async {
     final cid = await ownCentre();
     final r = await _pending(id, cid);
-    final (childId, _, writes) = await newChild(cid, name: r['childName'], dob: parseDay(r['dob']), level: level, parentUid: r['parentUid'], parentName: r['parentName'], parentPhone: r['parentPhone'] ?? '', parentEmail: r['parentEmail'] ?? '', requestId: id, staffIds: staffIds);
+    final (childId, writes) = await newChild(cid, name: r['childName'], dob: parseDay(r['dob']), level: level, parentUid: r['parentUid'], parentName: r['parentName'], parentPhone: r['parentPhone'] ?? '', parentEmail: r['parentEmail'] ?? '', requestId: id, staffIds: staffIds);
     await store.commit([
       ...writes,
       Write.set('requests/$id', {'status': 'approved', 'childId': childId}, merge: true),

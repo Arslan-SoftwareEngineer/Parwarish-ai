@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../core/constants/clinical_domains.dart';
 import '../../core/constants/goal_catalog.dart';
 import '../../core/validators.dart';
@@ -8,8 +7,9 @@ import '../../data/repository.dart';
 import '../../ui/kit.dart';
 import '../parent/child_report.dart';
 import 'manage.dart';
+import 'report_tab.dart';
 
-/// Analytics, Activities, Games and Review for one child.
+/// Analytics, Activities, Games and Reports for one child.
 class ChildDetailScreen extends StatefulWidget {
   const ChildDetailScreen({super.key, required this.childId, required this.cid, required this.isStaff});
   final String childId, cid;
@@ -19,7 +19,7 @@ class ChildDetailScreen extends StatefulWidget {
 }
 
 class _ChildDetailState extends State<ChildDetailScreen> {
-  /// Set by the review tab while it holds typing that is not saved.
+  /// Set by the reports tab while it holds typing that is not saved.
   bool _unsaved = false;
 
   Future<void> _edit(Doc child) async {
@@ -51,7 +51,7 @@ class _ChildDetailState extends State<ChildDetailScreen> {
           outlined: true,
           label: 'Remove from centre',
           onPressed: () async {
-            if (!await confirm(c, title: 'Remove ${child['name']}?', message: 'This permanently deletes the profile, tasks, reviews and sessions. It cannot be undone.', action: 'Delete', danger: true, typeToConfirm: child['name'])) return;
+            if (!await confirm(c, title: 'Remove ${child['name']}?', message: 'This permanently deletes the profile, tasks, reports and sessions. It cannot be undone.', action: 'Delete', danger: true, typeToConfirm: child['name'])) return;
             if (await attempt(() => repo.removeChild(widget.childId), success: 'Child removed') && c.mounted) {
               _unsaved = false;
               Navigator.pop(c);
@@ -63,29 +63,40 @@ class _ChildDetailState extends State<ChildDetailScreen> {
     );
   }
 
-  Widget _linkCard(Doc child) {
+  Future<void> _changeEmail(Doc child) async {
     final repo = AppScope.of(context);
-    final code = '${child['inviteCode'] ?? ''}';
-    final left = DateTime.fromMillisecondsSinceEpoch(((child['inviteExpires'] ?? 0) as num).toInt()).difference(repo.now());
-    final expired = code.isEmpty || left.isNegative;
+    final form = GlobalKey<FormState>();
+    final email = TextEditingController(text: child['parentEmail']);
+    await sheet(
+      context,
+      title: 'Parent’s email',
+      subtitle: '${child['name']} joins the account that confirms this address.',
+      (c, set) => [
+        Form(key: form, child: Field(email, 'Parent’s email', icon: Icons.mail_outline_rounded, keyboard: TextInputType.emailAddress, validator: Validators.email)),
+        BusyButton(
+          label: 'Save email',
+          onPressed: () async {
+            if (!form.currentState!.validate()) return;
+            if (await attempt(() => repo.setParentEmail(widget.childId, email.text), success: 'Email saved') && c.mounted) Navigator.pop(c);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _waitingCard(Doc child) {
+    final email = '${child['parentEmail'] ?? ''}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 4),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: PageBody.wide),
           child: Notice(
-            expired ? 'The link code has expired. Make a new one for ${child['parentName']}.' : 'Give this code to ${child['parentName']}. It works once, for ${left.inDays < 1 ? 'less than a day' : '${left.inDays} more day${left.inDays == 1 ? '' : 's'}'}.',
-            title: expired ? 'No parent linked' : 'Parent code: $code',
-            icon: Icons.link_off_rounded,
+            email.isEmpty ? 'Add ${child['parentName']}’s email so the profile can reach them.' : 'It appears in ${child['parentName']}’s app when they sign up and confirm $email.',
+            title: 'Waiting for the parent',
+            icon: Icons.mark_email_unread_outlined,
             tone: Tone.wait,
-            action: Wrap(spacing: 8, runSpacing: 8, children: [
-              if (!expired) OutlinedButton.icon(onPressed: () => copyCode(code), icon: const Icon(Icons.copy_rounded, size: 18), label: const Text('Copy')),
-              TextButton(
-                  onPressed: () async {
-                    if (expired || await confirm(context, title: 'Make a new code?', message: 'The old code stops working.', action: 'New code')) await attempt(() => repo.renewCode(widget.childId), success: 'New code ready');
-                  },
-                  child: const Text('New code')),
-            ]),
+            action: TextButton(onPressed: () => _changeEmail(child), child: Text(email.isEmpty ? 'Add email' : 'Change email')),
           ),
         ),
       ),
@@ -119,18 +130,18 @@ class _ChildDetailState extends State<ChildDetailScreen> {
                 preferredSize: Size.fromHeight(58),
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(14, 0, 14, 10),
-                  child: TabBar(isScrollable: true, tabAlignment: TabAlignment.center, tabs: [Tab(text: 'Analytics'), Tab(text: 'Activities'), Tab(text: 'Games'), Tab(text: 'Review')]),
+                  child: TabBar(isScrollable: true, tabAlignment: TabAlignment.center, tabs: [Tab(text: 'Analytics'), Tab(text: 'Activities'), Tab(text: 'Games'), Tab(text: 'Reports')]),
                 ),
               ),
             ),
             body: Column(children: [
-              if (!widget.isStaff && child['parentUid'] == '') _linkCard(child),
+              if (!widget.isStaff && child['parentUid'] == '') _waitingCard(child),
               Expanded(
                 child: TabBarView(children: [
                   AnalyticsView(childId: widget.childId, clinical: true),
                   _Assign(childId: widget.childId, cid: widget.cid, games: false),
                   _Assign(childId: widget.childId, cid: widget.cid, games: true),
-                  _ReviewTab(childId: widget.childId, isStaff: widget.isStaff, onUnsaved: (v) => _unsaved = v),
+                  ReportTab(childId: widget.childId, isStaff: widget.isStaff, onUnsaved: (v) => _unsaved = v),
                 ]),
               ),
             ]),
@@ -139,11 +150,6 @@ class _ChildDetailState extends State<ChildDetailScreen> {
       }),
     );
   }
-}
-
-Future<void> copyCode(String code) async {
-  await Clipboard.setData(ClipboardData(text: code));
-  toast('Code copied');
 }
 
 class _Assign extends StatefulWidget {
@@ -287,97 +293,5 @@ class _AssignState extends State<_Assign> with AutomaticKeepAliveClientMixin {
             ]);
           })),
     );
-  }
-}
-
-class _ReviewTab extends StatefulWidget {
-  const _ReviewTab({required this.childId, required this.isStaff, required this.onUnsaved});
-  final String childId;
-  final bool isStaff;
-  final ValueChanged<bool> onUnsaved;
-  @override
-  State<_ReviewTab> createState() => _ReviewTabState();
-}
-
-class _ReviewTabState extends State<_ReviewTab> with AutomaticKeepAliveClientMixin {
-  final _fields = {for (final k in ['summary', 'strengths', 'concerns', 'home']) k: TextEditingController()};
-  Map<String, String> _saved = {};
-  bool _filled = false;
-
-  @override
-  bool get wantKeepAlive => true;
-
-  Map<String, String> get _now => {for (final e in _fields.entries) e.key: e.value.text};
-
-  @override
-  void initState() {
-    super.initState();
-    for (final c in _fields.values) {
-      c.addListener(() => widget.onUnsaved(_fields.entries.any((e) => e.value.text != (_saved[e.key] ?? ''))));
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final c in _fields.values) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _save(bool publish) async {
-    final repo = AppScope.of(context);
-    if (_fields['summary']!.text.trim().isEmpty) return toast('Write a summary first', Toast.warning);
-    if (publish && !await confirm(context, title: 'Publish to parent?', message: 'The parent will be able to read today’s review.', action: 'Publish', icon: Icons.send_rounded)) return;
-    final text = _now;
-    if (await attempt(() => repo.saveReview(widget.childId, summary: text['summary']!, strengths: text['strengths']!, concerns: text['concerns']!, home: text['home']!, publish: publish), success: publish ? 'Review published' : 'Draft saved')) {
-      _saved = text;
-      widget.onUnsaved(false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    final repo = AppScope.of(context);
-    return Live<List<Doc>>(() => repo.reviews(widget.childId, publishedOnly: false), (context, all) {
-      final list = [...all]..sort((a, b) => '${b['date']}'.compareTo('${a['date']}'));
-      final today = list.where((r) => r['date'] == repo.today).firstOrNull;
-      if (!_filled) {
-        _filled = true;
-        _saved = {for (final k in _fields.keys) k: '${today?[k] ?? ''}'};
-        // After this frame, because filling a field notifies its listeners.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          for (final e in _fields.entries) {
-            e.value.text = _saved[e.key]!;
-          }
-        });
-      }
-      final live = today?['published'] == true;
-      return PageBody(maxWidth: PageBody.wide, children: [
-        TwoColumns(left: [
-          Section('Today’s review', subtitle: niceDay(repo.today), trailing: today == null ? null : Pill(live ? 'Published' : 'Draft by ${today['author']}', tone: live ? Tone.good : Tone.wait)),
-          Panel(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Field(_fields['summary']!, 'Summary (required)', lines: 3, maxLength: 1000),
-              Field(_fields['strengths']!, 'Strengths', lines: 2, maxLength: 1000),
-              Field(_fields['concerns']!, 'Areas to work on', lines: 2, maxLength: 1000),
-              Field(_fields['home']!, 'Home practice tips', lines: 2, maxLength: 1000),
-              if (widget.isStaff && live)
-                const Notice('Your therapist has published today’s review.', icon: Icons.check_circle_outline_rounded, tone: Tone.good)
-              else ...[
-                if (!live) BusyButton(outlined: true, label: 'Save draft', onPressed: () => _save(false)),
-                if (!widget.isStaff) BusyButton(label: live ? 'Publish changes' : 'Publish to parent', icon: Icons.send_rounded, onPressed: () => _save(true)),
-                if (widget.isStaff) const Notice('Your therapist reads the draft and publishes it to the parent.'),
-              ],
-            ]),
-          ),
-        ], right: [
-          const Section('History'),
-          if (list.isEmpty) const Notice('Past reviews appear here.', icon: Icons.history_rounded),
-          for (final r in list.take(30)) ReviewCard(r),
-        ]),
-      ]);
-    });
   }
 }

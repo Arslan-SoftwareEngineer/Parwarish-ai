@@ -9,7 +9,10 @@ String dayKey(DateTime d) =>
 DateTime parseDay(String key) => DateTime.tryParse(key) ?? DateTime(2000);
 
 const slots = ['morning', 'afternoon', 'evening'];
-const supportLevels = ['Mild', 'Moderate', 'Severe'];
+const supportLevels = ['Mild', 'Moderate', 'Moderate to Severe', 'Severe'];
+
+/// Levels that staff see counted as needing closer help.
+const highSupport = {'Moderate to Severe', 'Severe'};
 const buddies = ['rocket', 'star', 'lion', 'dolphin'];
 const councils = ['AHPC', 'PMDC'];
 
@@ -83,7 +86,7 @@ bool isGameTask(Map<String, dynamic> task) => task['type'] == 'game' && task['go
 
 /// BR-04: what a child gets when the therapist has assigned nothing for today.
 List<String> defaultGamesFor(String level) => switch (level) {
-      'Severe' => ['pop_bubbles', 'wash_hands', 'breathing_flower'],
+      'Severe' || 'Moderate to Severe' => ['pop_bubbles', 'wash_hands', 'breathing_flower'],
       'Mild' => ['pack_bag', 'wh_questions_story', 'abstract_reasoning'],
       _ => ['wash_hands', 'shape_tower', 'breathing_flower'],
     };
@@ -110,6 +113,40 @@ int currentStreak(Map<String, dynamic> child, DateTime now) {
 /// The longest streak so far, which is what badges depend on.
 int bestStreak(Map<String, dynamic> child) => max(((child['bestStreak'] ?? 0) as num).toInt(), ((child['streak'] ?? 0) as num).toInt());
 
+/// A run of whole days, both ends included, as saved day keys.
+class Period {
+  const Period(this.from, this.to);
+
+  /// The last [days] days, or the same length [back] periods earlier. Zero
+  /// days means everything up to today.
+  factory Period.ago(DateTime now, int days, int back) => days == 0
+      ? Period('', dayKey(now))
+      : Period(dayKey(DateTime(now.year, now.month, now.day - days * (back + 1) + 1)), dayKey(DateTime(now.year, now.month, now.day - days * back)));
+  final String from, to;
+
+  List<Map<String, dynamic>> of(List<Map<String, dynamic>> tasks) => tasks.where((t) => '${t['date']}'.compareTo(from) >= 0 && '${t['date']}'.compareTo(to) <= 0).toList();
+
+  /// What the chart shows: single days for a week, five-day steps for a month,
+  /// and the last six months for everything.
+  List<Period> bars(DateTime now) {
+    if (from == '') return [for (var i = 5; i >= 0; i--) Period(dayKey(DateTime(now.year, now.month - i, 1)), dayKey(DateTime(now.year, now.month - i + 1, 0)))];
+    final a = parseDay(from), z = parseDay(to);
+    final days = DateTime.utc(z.year, z.month, z.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays + 1;
+    final step = days <= 7 ? 1 : 5;
+    return [for (var i = 0; i < days; i += step) Period(dayKey(DateTime(a.year, a.month, a.day + i)), dayKey(DateTime(a.year, a.month, a.day + i + step - 1)))];
+  }
+}
+
+/// How many periods of [days] ago something was last completed, 0 for the
+/// current one or when nothing has been.
+int periodsSinceActivity(List<Map<String, dynamic>> tasks, DateTime now, int days) {
+  final today = dayKey(now);
+  final last = tasks.where((t) => t['status'] == 'done').map((t) => '${t['date']}').where((d) => d.compareTo(today) <= 0).fold('', (a, b) => a.compareTo(b) > 0 ? a : b);
+  if (days == 0 || last == '') return 0;
+  final d = parseDay(last);
+  return DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays ~/ days;
+}
+
 class Progress {
   Progress(List<Map<String, dynamic>> tasks)
       : total = tasks.length,
@@ -120,3 +157,37 @@ class Progress {
   double get ratio => total == 0 ? 0 : done / total;
   String get mood => done == 0 ? 'Sleepy' : (done == total ? 'Super Happy' : 'Cheerful');
 }
+
+/// What a therapist can say about one activity in a daily report.
+const helpLevels = [('alone', 'On their own', 'خود کیا'), ('little', 'A little help', 'تھوڑی مدد'), ('lots', 'A lot of help', 'زیادہ مدد')];
+
+const _ratings = [('good', 'Good', 'اچھا'), ('some', 'Sometimes', 'کبھی کبھی'), ('hard', 'Needs practice', 'مشق کی ضرورت')];
+
+/// How the child was during the day: key, English, Urdu and the answers.
+const observations = [
+  ('mood', 'Mood', 'موڈ', [('happy', 'Happy', 'خوش'), ('calm', 'Calm', 'پرسکون'), ('tired', 'Tired', 'تھکا ہوا'), ('upset', 'Upset', 'پریشان')]),
+  ('attention', 'Paying attention', 'توجہ', _ratings),
+  ('communication', 'Communicating', 'بات چیت', _ratings),
+  ('instructions', 'Following instructions', 'ہدایات پر عمل', _ratings),
+];
+
+/// One activity as it is written into a report. It is a copy, so a report that
+/// was sent does not change when the task does. The therapist's own goal is
+/// left out, because families read this.
+Map<String, dynamic> reportActivity(Map<String, dynamic> task, {String help = '', String note = ''}) => {
+      'task': task['id'],
+      'title': task['title'] ?? '',
+      'titleUr': task['titleUr'] ?? '',
+      'game': gameOf(task) ?? '',
+      'slot': task['slot'] ?? '',
+      'done': task['status'] == 'done',
+      'finishedAt': task['status'] == 'done' ? '${task['completedAt'] ?? ''}' : '',
+      'seconds': ((task['durationSec'] ?? 0) as num).toInt(),
+      'tries': ((task['struggles'] ?? 0) as num).toInt(),
+      'help': help,
+      'note': note.trim(),
+    };
+
+/// A day's tasks in the order they were meant to happen.
+List<Map<String, dynamic>> tasksOn(List<Map<String, dynamic>> all, String day) =>
+    all.where((t) => t['date'] == day).toList()..sort((a, b) => a['slot'] == b['slot'] ? '${a['completedAt'] ?? '~'}'.compareTo('${b['completedAt'] ?? '~'}') : slots.indexOf(a['slot']).compareTo(slots.indexOf(b['slot'])));

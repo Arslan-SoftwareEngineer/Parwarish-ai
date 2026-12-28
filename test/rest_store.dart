@@ -43,12 +43,13 @@ class RestStore extends DataStore {
         bool() => {'booleanValue': v},
         int() => {'integerValue': '$v'},
         List() => {'arrayValue': {'values': [for (final x in v) _enc(x)]}},
+        Map() => {'mapValue': {'fields': {for (final e in v.entries) '${e.key}': _enc(e.value)}}},
         _ => {'stringValue': '$v'},
       };
 
   Object? _dec(Map<String, dynamic> v) {
     final e = v.entries.first;
-    return switch (e.key) { 'integerValue' => int.parse(e.value), 'nullValue' => null, 'arrayValue' => [for (final x in (e.value['values'] ?? []) as List) _dec(x)], _ => e.value };
+    return switch (e.key) { 'integerValue' => int.parse(e.value), 'nullValue' => null, 'arrayValue' => [for (final x in (e.value['values'] ?? []) as List) _dec(x)], 'mapValue' => {for (final f in ((e.value['fields'] ?? {}) as Map<String, dynamic>).entries) f.key: _dec(f.value)}, _ => e.value };
   }
 
   Doc _doc(Map<String, dynamic> d) => {for (final e in ((d['fields'] ?? {}) as Map<String, dynamic>).entries) e.key: _dec(e.value), 'id': (d['name'] as String).split('/').last};

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parwarish_ai/app.dart';
 import 'package:parwarish_ai/core/constants/goal_catalog.dart';
@@ -92,7 +93,7 @@ void main() {
       expect(find.text('Yesterday'), findsOneWidget);
       await t.pageBack();
       await settle(t);
-      for (final tab in ['Analytics', 'Review']) {
+      for (final tab in ['Analytics', 'Reports']) {
         await openPage(t, tab);
       }
     });
@@ -113,7 +114,7 @@ void main() {
       await boot(t, user: 'therapist', size: size, textScale: scale);
       await openPage(t, 'Children');
       await tapText(t, 'Ali Ahmed');
-      for (final tab in ['Activities', 'Games', 'Review']) {
+      for (final tab in ['Activities', 'Games', 'Reports']) {
         await t.ensureVisible(find.widgetWithText(Tab, tab));
         await t.tap(find.widgetWithText(Tab, tab));
         await settle(t);
@@ -309,6 +310,32 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('analytics counts games and tasks, and can go back a week', (t) async {
+    await boot(t, user: 'parent', size: const Size(390, 844));
+    await openPage(t, 'Analytics');
+    expect(find.text('Games completed'), findsOneWidget);
+    expect(find.text('All tasks done'), findsOneWidget);
+    expect(find.text('0/3'), findsWidgets);
+    await t.tap(find.text('All'));
+    await settle(t);
+    expect(find.byTooltip('Earlier'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a child set up by the therapist appears for the parent without a code', (t) async {
+    final repo = await boot(t);
+    await t.runAsync(() async {
+      await repo.auth.signIn('therapist@demo.pk', demoPassword);
+      await repo.addChildWithParent(childName: 'Misaal', dob: DateTime(repo.now().year - 5, 2, 3), level: 'Moderate to Severe', parentName: 'New Parent', parentPhone: '03001234567', parentEmail: 'new@demo.pk');
+      await repo.auth.signUp('new@demo.pk', demoPassword);
+      await repo.createProfile(role: 'parent', name: 'New Parent', phone: '03001234567');
+    });
+    await settle(t);
+    await settle(t);
+    expect(find.text('Misaal'), findsOneWidget);
+    expect(find.textContaining('code'), findsNothing);
+  });
+
   testWidgets('removing a child needs their name typed', (t) async {
     await boot(t, user: 'therapist', size: const Size(1366, 768));
     await openPage(t, 'Children');
@@ -326,14 +353,57 @@ void main() {
     expect(find.text('No children yet'), findsOneWidget);
   });
 
+  testWidgets('a parent opens, saves and shares a report as a PDF', (t) async {
+    final calls = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('parwarish/pdf'), (call) async {
+      final bytes = call.arguments['bytes'] as Uint8List;
+      calls.add('${call.method} ${call.arguments['name']} ${String.fromCharCodes(bytes.take(5))}');
+      return true;
+    });
+    await boot(t, user: 'parent', size: const Size(390, 844));
+    await openPage(t, 'Reports');
+    for (final button in ['Open PDF', 'Save', 'Share']) {
+      await t.ensureVisible(find.text(button).first);
+      await t.runAsync(() async {
+        await t.tap(find.text(button).first);
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+      });
+      await settle(t);
+    }
+    expect(calls.map((c) => c.split(' ').first), ['open', 'save', 'share']);
+    expect(calls.first, matches(RegExp(r'^open Ali Ahmed report \d{4}-\d\d-\d\d\.pdf %PDF-$')));
+  });
+
+  testWidgets('the therapist fills in a report for an earlier day', (t) async {
+    final repo = await boot(t, user: 'therapist', size: const Size(1366, 1800));
+    await openPage(t, 'Children');
+    await tapText(t, 'Ali Ahmed');
+    await t.tap(find.widgetWithText(Tab, 'Reports'));
+    await settle(t);
+    expect(find.text('What did you see?').evaluate().length + find.text('Why was it not done?').evaluate().length, 3);
+    await t.tap(find.byTooltip('Day before'));
+    await settle(t);
+    expect(find.textContaining('Nothing was assigned for this day'), findsOneWidget);
+    await tapText(t, 'Happy');
+    await t.enterText(find.widgetWithText(TextFormField, 'Summary (required)'), 'A quiet day at home.');
+    await tapText(t, 'Send to parent');
+    await t.tap(find.text('Send'));
+    await settle(t);
+    final yesterday = dayKey(repo.now().subtract(const Duration(days: 1)));
+    final child = (await t.runAsync(() => repo.store.list('children')))!.first['id'];
+    final saved = (await t.runAsync(() => repo.store.get('children/$child/reviews/$yesterday')))!;
+    expect((saved['summary'], saved['mood'], saved['published']), ('A quiet day at home.', 'happy', true));
+  });
+
   testWidgets('leaving a half-written review asks first', (t) async {
     await boot(t, user: 'therapist', size: const Size(390, 844));
     await openPage(t, 'Children');
     await tapText(t, 'Ali Ahmed');
-    await t.ensureVisible(find.widgetWithText(Tab, 'Review'));
-    await t.tap(find.widgetWithText(Tab, 'Review'));
+    await t.ensureVisible(find.widgetWithText(Tab, 'Reports'));
+    await t.tap(find.widgetWithText(Tab, 'Reports'));
     await settle(t);
-    await t.enterText(find.byType(TextFormField).at(1), 'Something new');
+    await t.ensureVisible(find.widgetWithText(TextFormField, 'What went well'));
+    await t.enterText(find.widgetWithText(TextFormField, 'What went well'), 'Something new');
     await settle(t);
     await t.pageBack();
     await settle(t);

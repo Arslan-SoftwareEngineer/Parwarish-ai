@@ -37,9 +37,9 @@ service cloud.firestore {
     function text(v, low, high) { return v is string && v.size() >= low && v.size() <= high; }
     function count(v, low, high) { return v is int && v >= low && v <= high; }
     function day(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
-    function level(v) { return v in ['Mild', 'Moderate', 'Severe']; }
+    function level(v) { return v in ['Mild', 'Moderate', 'Moderate to Severe', 'Severe']; }
     function phone(v) { return v is string && v.matches('^([+]92|0)3[0-9 -]{9,13}$'); }
-    function code(v) { return v is string && v.matches('^[A-Z0-9]{8}$'); }
+    function address(v) { return text(v, 5, 120) && v == v.lower() && v.matches('^[^@ ]+@[^@ ]+[.][^@ ]{2,}$'); }
 
     match /users/{id} {
       function joinsAsStaff() {
@@ -150,17 +150,6 @@ service cloud.firestore {
       allow delete: if active() && (email() == id || (owner(uid()) && resource.data.centreId == uid()));
     }
 
-    match /childInvites/{id} {
-      // Read one at a time only, so codes cannot be listed.
-      allow get: if role('parent') || owner(uid());
-      allow create: if code(id) && now().keys().hasOnly(['childId', 'expires']) && now().expires is int
-        && getAfter(/databases/$(database)/documents/children/$(now().childId)).data.inviteCode == id
-        && owner(getAfter(/databases/$(database)/documents/children/$(now().childId)).data.centreId);
-      // The centre that made the code, or the parent who used it in this save.
-      allow delete: if owner(childDoc(resource.data.childId).centreId)
-        || (role('parent') && getAfter(/databases/$(database)/documents/children/$(resource.data.childId)).data.parentUid == uid());
-    }
-
     match /requests/{id} {
       allow read: if active() && (resource.data.parentUid == uid() || owner(resource.data.centreId) || admin());
       allow create: if role('parent') && now().parentUid == uid() && centreOpen(now().centreId)
@@ -186,21 +175,24 @@ service cloud.firestore {
         return r.status == 'pending' && r.centreId == now().centreId && r.parentUid == now().parentUid;
       }
 
-      allow read: if active() && (resource == null || resource.data.parentUid == uid() || admin() || cares(resource.data));
+      // A profile set up for this person's own confirmed email address.
+      function meantForMe() { return resource.data.parentUid == '' && resource.data.parentEmail == email(); }
+
+      allow read: if active() && (resource == null || resource.data.parentUid == uid() || meantForMe() || admin() || cares(resource.data));
       allow create: if owner(now().centreId)
-        && now().keys().hasOnly(['centreId', 'centreName', 'name', 'dob', 'level', 'parentUid', 'parentName', 'parentPhone', 'parentEmail', 'requestId', 'inviteCode', 'inviteExpires', 'staffIds', 'buddy', 'streak', 'bestStreak', 'lastDay', 'createdAt'])
+        && now().keys().hasOnly(['centreId', 'centreName', 'name', 'dob', 'level', 'parentUid', 'parentName', 'parentPhone', 'parentEmail', 'requestId', 'staffIds', 'buddy', 'streak', 'bestStreak', 'lastDay', 'createdAt'])
         && text(now().name, 2, 60) && day(now().dob) && level(now().level) && text(now().parentName, 2, 60)
         && now().staffIds is list && now().staffIds.size() <= 30
         && now().streak == 0 && now().bestStreak == 0 && now().buddy == '' && now().lastDay == ''
-        && ((now().parentUid == '' && code(now().inviteCode) && now().inviteExpires is int) || (parentAsked() && now().inviteCode == ''));
+        && ((now().parentUid == '' && address(now().parentEmail)) || parentAsked());
       allow delete: if owner(resource.data.centreId);
       allow update: if owner(resource.data.centreId)
         && changed().hasOnly(['name', 'dob', 'level', 'staffIds'])
         && text(now().name, 2, 60) && day(now().dob) && level(now().level)
         && now().staffIds is list && now().staffIds.size() <= 30;
-      // A new link code, only while no parent is linked.
+      // The address a profile waits for, only while no parent is linked.
       allow update: if owner(resource.data.centreId) && resource.data.parentUid == ''
-        && changed().hasOnly(['inviteCode', 'inviteExpires']) && code(now().inviteCode) && now().inviteExpires is int;
+        && changed().hasOnly(['parentEmail']) && address(now().parentEmail);
       // Parents may only change what the child space records, one day at a time.
       allow update: if active() && resource.data.parentUid == uid()
         && changed().hasOnly(['buddy', 'streak', 'bestStreak', 'lastDay'])
@@ -209,11 +201,9 @@ service cloud.firestore {
             || (day(now().lastDay) && now().lastDay > resource.data.lastDay
                 && now().streak is int && now().streak in [1, resource.data.streak + 1]
                 && count(now().bestStreak, 1, 10000) && now().bestStreak >= now().streak));
-      // Linking a profile with the one-time code.
-      allow update: if role('parent') && resource.data.parentUid == ''
-        && code(resource.data.inviteCode) && resource.data.inviteExpires > request.time.toMillis()
-        && now().parentUid == uid() && now().claimCode == resource.data.inviteCode
-        && changed().hasOnly(['parentUid', 'claimCode']);
+      // A parent takes the profile set up for the email address they confirmed.
+      allow update: if role('parent') && meantForMe()
+        && changed().hasOnly(['parentUid']) && now().parentUid == uid();
 
       match /tasks/{task} {
         function validTask() {
@@ -233,11 +223,15 @@ service cloud.firestore {
       }
 
       match /reviews/{date} {
+        function rating(field) { return now().get(field, '') in ['', 'good', 'some', 'hard']; }
         function validReview() {
-          return now().keys().hasOnly(['date', 'summary', 'strengths', 'concerns', 'home', 'author', 'published', 'updatedAt'])
+          return now().keys().hasOnly(['date', 'summary', 'strengths', 'concerns', 'home', 'next', 'mood', 'attention', 'communication', 'instructions', 'activities', 'author', 'published', 'updatedAt'])
             && now().date == date && day(date) && now().author == me().name && now().published is bool
             && text(now().summary, 1, 1000) && text(now().strengths, 0, 1000)
-            && text(now().concerns, 0, 1000) && text(now().home, 0, 1000);
+            && text(now().concerns, 0, 1000) && text(now().home, 0, 1000) && text(now().get('next', ''), 0, 1000)
+            && now().get('mood', '') in ['', 'happy', 'calm', 'tired', 'upset']
+            && rating('attention') && rating('communication') && rating('instructions')
+            && now().get('activities', []) is list && now().get('activities', []).size() <= 40;
         }
         allow read: if carer() || (parent() && resource.data.published == true);
         allow create: if validReview() && (owner(childDoc(child).centreId) || (carer() && now().published == false));

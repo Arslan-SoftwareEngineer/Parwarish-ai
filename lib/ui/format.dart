@@ -18,6 +18,14 @@ String niceDay(String key) {
   return d == null ? key : '${d.day} ${tr(_en[d.month - 1], _ur[d.month - 1])} ${d.year}';
 }
 
+/// 2026-12-27 becomes 27 Dec.
+String shortDay(String key) {
+  final d = DateTime.tryParse(key);
+  return d == null ? key : '${d.day} ${monthName(d.month)}';
+}
+
+String monthName(int month) => tr(_en[month - 1], _ur[month - 1]);
+
 /// Today, Yesterday, Tomorrow or the date.
 String relativeDay(String key, DateTime now) {
   for (final (offset, en, ur) in [(0, 'Today', 'آج'), (-1, 'Yesterday', 'گزشتہ کل'), (1, 'Tomorrow', 'آنے والا کل')]) {

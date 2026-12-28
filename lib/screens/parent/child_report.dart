@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
+import '../../reports/report_tile.dart';
 import '../../theme/app_theme.dart';
 import '../../ui/kit.dart';
 import '../games/games_registry.dart';
@@ -68,8 +69,8 @@ class _ChildReportState extends State<ChildReportScreen> {
               Section(group.$2),
               for (final t in tasks.where((t) => (t['status'] == 'done') == group.$1)) TaskTile(t),
             ],
-          Section(tr('Therapist’s remarks', 'معالج کی رائے')),
-          ReviewList(childId: widget.childId, day: key, embedded: true),
+          Section(tr('Therapist’s report', 'معالج کی رپورٹ')),
+          ReportList(childId: widget.childId, day: key),
         ]);
       }),
     );
@@ -100,59 +101,32 @@ class TaskTile extends StatelessWidget {
   }
 }
 
-class ReviewList extends StatelessWidget {
-  const ReviewList({super.key, required this.childId, this.day, this.embedded = false});
+/// The therapist's reports as PDFs, newest first, or the one for a single day.
+class ReportList extends StatelessWidget {
+  const ReportList({super.key, required this.childId, this.day});
   final String childId;
   final String? day;
-  final bool embedded;
   @override
   Widget build(BuildContext context) {
     final repo = AppScope.of(context);
     return Live<List<Doc>>(id: '$childId$day', () => repo.reviews(childId, publishedOnly: true), (context, all) {
       final list = all.where((r) => day == null || r['date'] == day).toList()..sort((a, b) => '${b['date']}'.compareTo('${a['date']}'));
-      if (list.isEmpty && !embedded) {
-        return EmptyState(Icons.rate_review_outlined, tr('No reviews yet', 'ابھی کوئی رائے نہیں'), message: tr('Your therapist’s reviews appear here after they are published.', 'معالج کی رائے شائع ہونے کے بعد یہاں نظر آئے گی۔'));
+      final cards = [for (final r in list) ReportTile(childId: childId, report: r)];
+      if (day != null) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (list.isEmpty) Notice(tr('No report has been sent for this day.', 'اس دن کی کوئی رپورٹ نہیں بھیجی گئی۔'), icon: Icons.picture_as_pdf_outlined),
+          ...cards,
+        ]);
       }
-      final cards = [
-        if (list.isEmpty) Notice(tr('No review has been shared for this day.', 'اس دن کی کوئی رائے نہیں دی گئی۔'), icon: Icons.rate_review_outlined),
-        for (final r in list) ReviewCard(r),
-      ];
-      return embedded ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards) : PageBody(children: cards);
+      if (list.isEmpty) {
+        return EmptyState(Icons.picture_as_pdf_outlined, tr('No reports yet', 'ابھی کوئی رپورٹ نہیں'), message: tr('Your therapist’s reports are kept here as PDFs.', 'معالج کی رپورٹیں یہاں پی ڈی ایف کی صورت میں محفوظ رہتی ہیں۔'));
+      }
+      return PageBody(children: [Section(tr('Reports from your therapist (${list.length})', 'معالج کی رپورٹیں (${list.length})')), ...cards]);
     });
   }
 }
 
-class ReviewCard extends StatelessWidget {
-  const ReviewCard(this.review, {super.key});
-  final Doc review;
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Panel(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(relativeDay(review['date'], AppScope.of(context).now()), style: t.titleMedium)),
-          if (review['published'] != true) const Pill('Draft', tone: Tone.wait, icon: Icons.edit_note_rounded),
-        ]),
-        Text('${review['author']}', style: t.bodySmall),
-        const SizedBox(height: 10),
-        Text('${review['summary']}', style: t.bodyLarge),
-        for (final (k, label, icon) in [('strengths', tr('Strengths', 'خوبیاں'), Icons.auto_awesome_rounded), ('concerns', tr('Areas to work on', 'توجہ طلب باتیں'), Icons.flag_outlined), ('home', tr('Try at home', 'گھر پر کریں'), Icons.home_outlined)])
-          if ((review[k] ?? '') != '')
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                IconTile(icon, size: 34),
-                const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: t.labelLarge), Text('${review[k]}')])),
-              ]),
-            ),
-      ]),
-    );
-  }
-}
-
-/// Totals, a seven-day chart, skill areas and history.
+/// Totals, a chart, skill areas and history for a week, a month or everything.
 class AnalyticsView extends StatefulWidget {
   const AnalyticsView({super.key, required this.childId, this.clinical = false});
   final String childId;
@@ -165,6 +139,10 @@ class _AnalyticsViewState extends State<AnalyticsView> {
   /// Days covered by the report; 0 means everything.
   int _days = 7;
 
+  /// How many periods ago. Until the reader picks one, it is the latest period
+  /// where something was completed, so the page never opens on an empty week.
+  int? _back;
+
   String _area(Doc t) {
     final game = gameOf(t);
     final info = game == null ? null : GamesRegistry.getGameById(game)?.skillCategoryInfo;
@@ -175,11 +153,15 @@ class _AnalyticsViewState extends State<AnalyticsView> {
   Widget build(BuildContext context) {
     final repo = AppScope.of(context);
     return Live<List<Doc>>(id: widget.childId, () => repo.tasks(widget.childId), (context, all) {
+      if (all.isEmpty) return EmptyState(Icons.insights_rounded, tr('No activity yet', 'ابھی کوئی سرگرمی نہیں'), message: tr('Progress appears here after the first activity.', 'پہلی سرگرمی کے بعد پیش رفت یہاں نظر آئے گی۔'));
       final now = repo.now();
-      final from = _days == 0 ? '' : dayKey(DateTime(now.year, now.month, now.day - _days + 1));
-      final past = all.where((t) => '${t['date']}'.compareTo(repo.today) <= 0 && '${t['date']}'.compareTo(from) >= 0).toList();
+      final back = _back ?? periodsSinceActivity(all, now, _days);
+      final period = Period.ago(now, _days, back);
+      final past = period.of(all);
       final p = Progress(past);
       final done = past.where((t) => t['status'] == 'done').toList()..sort((a, b) => '${b['completedAt']}'.compareTo('${a['completedAt']}'));
+      final games = done.where((t) => gameOf(t) != null).length;
+      final earlier = _days > 0 && all.any((t) => '${t['date']}'.compareTo(period.from) < 0);
       final areas = <String, int>{}, tries = <String, int>{};
       for (final t in done) {
         areas.update(_area(t), (v) => v + 1, ifAbsent: () => 1);
@@ -188,7 +170,6 @@ class _AnalyticsViewState extends State<AnalyticsView> {
       }
       final topAreas = areas.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
       final hardest = tries.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-      if (all.isEmpty) return EmptyState(Icons.insights_rounded, tr('No activity yet', 'ابھی کوئی سرگرمی نہیں'), message: tr('Progress appears here after the first activity.', 'پہلی سرگرمی کے بعد پیش رفت یہاں نظر آئے گی۔'));
       return PageBody(maxWidth: PageBody.wide, children: [
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -196,19 +177,32 @@ class _AnalyticsViewState extends State<AnalyticsView> {
             showSelectedIcon: false,
             segments: [ButtonSegment(value: 7, label: Text(tr('Week', 'ہفتہ'))), ButtonSegment(value: 30, label: Text(tr('Month', 'مہینہ'))), ButtonSegment(value: 0, label: Text(tr('All', 'سب')))],
             selected: {_days},
-            onSelectionChanged: (s) => setState(() => _days = s.first),
+            onSelectionChanged: (s) => setState(() {
+              _days = s.first;
+              _back = null;
+            }),
           ),
         ),
-        const SizedBox(height: 6),
+        if (_days > 0)
+          Panel(
+            padding: const EdgeInsets.all(6),
+            child: Row(children: [
+              IconButton(tooltip: tr('Earlier', 'پہلے'), onPressed: earlier ? () => setState(() => _back = back + 1) : null, icon: const Icon(Icons.chevron_left_rounded)),
+              Expanded(child: Text(tr('${shortDay(period.from)} to ${niceDay(period.to)}', '${shortDay(period.from)} سے ${niceDay(period.to)}'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium)),
+              IconButton(tooltip: tr('Later', 'بعد میں'), onPressed: back > 0 ? () => setState(() => _back = back - 1) : null, icon: const Icon(Icons.chevron_right_rounded)),
+            ]),
+          )
+        else
+          const SizedBox(height: 6),
         StatRow([
-          (Icons.task_alt_rounded, '${p.done}', tr('Completed', 'مکمل')),
-          (Icons.donut_large_rounded, '${(p.ratio * 100).round()}%', tr('Of assigned tasks', 'دیے گئے کاموں میں سے')),
+          (Icons.sports_esports_rounded, '$games', tr('Games completed', 'مکمل کھیل')),
+          (Icons.task_alt_rounded, '${p.done}/${p.total}', tr('All tasks done', 'مکمل کام')),
           (Icons.timer_outlined, minutes(p.seconds), tr('Practice time', 'مشق کا وقت')),
           (Icons.volunteer_activism_outlined, '${p.struggles}', tr('Extra tries', 'اضافی کوششیں')),
         ]),
         TwoColumns(left: [
-          Section(tr('Last 7 days', 'پچھلے سات دن'), subtitle: tr('Done out of assigned', 'دیے گئے میں سے مکمل')),
-          _WeekChart(all: all, now: now),
+          Section(tr('Tasks done', 'مکمل کام'), subtitle: '${tr('Done out of assigned', 'دیے گئے میں سے مکمل')}, ${switch (_days) { 7 => tr('day by day', 'روزانہ'), 30 => tr('5 days per bar', 'ہر پٹی پانچ دن'), _ => tr('month by month', 'ماہانہ') }}'),
+          _ProgressChart(tasks: past, bars: period.bars(now), monthly: _days == 0),
         ], right: [
           Section(tr('Skill areas', 'مہارتیں'), subtitle: tr('Activities completed', 'مکمل سرگرمیاں')),
           Panel(
@@ -231,38 +225,36 @@ class _AnalyticsViewState extends State<AnalyticsView> {
           Section(tr('Where more help was needed', 'جہاں زیادہ مدد چاہیے تھی'), subtitle: tr('Extra tries during the activity', 'سرگرمی کے دوران اضافی کوششیں')),
           Wrap(spacing: 8, runSpacing: 8, children: [for (final e in hardest.take(5)) Pill('${e.key}: ${e.value}', tone: Tone.wait)]),
         ],
-        if (done.isNotEmpty) Section(tr('Recent activity', 'حالیہ سرگرمی')),
+        if (done.isNotEmpty) Section(tr('Completed activities', 'مکمل سرگرمیاں')),
         for (final t in done.take(20)) TaskTile(t, clinical: widget.clinical),
       ]);
     });
   }
 }
 
-class _WeekChart extends StatelessWidget {
-  const _WeekChart({required this.all, required this.now});
-  final List<Doc> all;
-  final DateTime now;
+/// The pale bar is what was assigned, the solid part what was done.
+class _ProgressChart extends StatelessWidget {
+  const _ProgressChart({required this.tasks, required this.bars, required this.monthly});
+  final List<Doc> tasks;
+  final List<Period> bars;
+  final bool monthly;
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
-    final days = [
-      for (var i = 6; i >= 0; i--)
-        (DateTime(now.year, now.month, now.day - i), Progress(all.where((t) => t['date'] == dayKey(DateTime(now.year, now.month, now.day - i))).toList())),
-    ];
-    final top = days.fold(1, (m, d) => d.$2.total > m ? d.$2.total : m);
+    final counted = [for (final b in bars) (b, Progress(b.of(tasks)))];
+    final top = counted.fold(1, (m, d) => d.$2.total > m ? d.$2.total : m);
     const height = 120.0;
     return Panel(
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        for (final (d, x) in days)
+        for (final (b, x) in counted)
           Expanded(
             child: Semantics(
-              label: '${niceDay(dayKey(d))}: ${x.done} / ${x.total}',
+              label: '${b.from == b.to ? niceDay(b.from) : '${shortDay(b.from)} – ${niceDay(b.to)}'}: ${x.done} / ${x.total}',
               excludeSemantics: true,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 FittedBox(child: Text(x.total == 0 ? '–' : '${x.done}/${x.total}', style: t.bodySmall)),
                 const SizedBox(height: 6),
-                // The pale bar is what was assigned, the solid part what was done.
                 Container(
                   width: 24,
                   height: x.total == 0 ? 6 : height * x.total / top,
@@ -271,7 +263,8 @@ class _WeekChart extends StatelessWidget {
                   child: FractionallySizedBox(heightFactor: x.ratio, child: Container(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cs.primary, cs.secondary, .55)!, cs.primary]), borderRadius: BorderRadius.circular(8)))),
                 ),
                 const SizedBox(height: 8),
-                FittedBox(child: Text(weekdayShort(d.weekday), style: t.labelSmall?.copyWith(fontWeight: dayKey(d) == dayKey(now) ? FontWeight.w800 : FontWeight.w500))),
+                FittedBox(child: Text(b.from == b.to ? weekdayShort(parseDay(b.from).weekday) : (monthly ? monthName(parseDay(b.from).month) : shortDay(b.from)), style: t.labelSmall)),
+                if (b.from == b.to) FittedBox(child: Text(shortDay(b.from), style: t.labelSmall?.copyWith(color: cs.onSurfaceVariant))),
               ]),
             ),
           ),

@@ -7,86 +7,63 @@ import 'centre_ops.dart';
 import 'core.dart';
 import 'notice_ops.dart';
 
-/// Children, their link codes, the secret friend and the daily streak.
+/// Children, how they join a parent, the secret friend and the daily streak.
 mixin ChildOps on RepoCore, NoticeOps, CentreOps {
-  static const codeDays = 14;
-
   Stream<List<Doc>> myChildren() => store.watch('children', where: {'parentUid': uid});
   Stream<Doc?> watchChild(String id) => store.watchDoc('children/$id');
   Stream<List<Doc>> centreChildren(String cid, {required bool staffOnly}) => staffOnly
       ? store.watch('children', where: {'centreId': cid}, contains: 'staffIds', containsValue: uid)
       : store.watch('children', where: {'centreId': cid});
 
-  String _code() {
-    // No letters or digits that look alike.
-    const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-    final r = Random.secure();
-    return List.generate(8, (_) => abc[r.nextInt(abc.length)]).join();
-  }
-
-  int get _codeExpiry => now().add(const Duration(days: codeDays)).millisecondsSinceEpoch;
-
   /// The writes that create a child, so callers can add their own to the save.
-  Future<(String, String, List<Write>)> newChild(String cid, {required String name, required DateTime? dob, required String level, String parentUid = '', String parentName = '', String parentPhone = '', String parentEmail = '', String requestId = '', List<String> staffIds = const []}) async {
+  Future<(String, List<Write>)> newChild(String cid, {required String name, required DateTime? dob, required String level, String parentUid = '', String parentName = '', String parentPhone = '', String parentEmail = '', String requestId = '', List<String> staffIds = const []}) async {
     check(Validators.name(name));
     check(Validators.childBirthDate(dob, now()));
     if (!supportLevels.contains(level)) throw const AppError('Choose a support level.');
     final id = store.newId();
     final centre = await store.get('centres/$cid');
-    final code = parentUid.isEmpty ? _code() : '';
-    final expires = code.isEmpty ? 0 : _codeExpiry;
     return (
       id,
-      code,
       [
-        Write.set('children/$id', {'centreId': cid, 'centreName': centre?['name'] ?? '', 'name': name.trim(), 'dob': dayKey(dob!), 'level': level, 'parentUid': parentUid, 'parentName': parentName.trim(), 'parentPhone': parentPhone.trim(), 'parentEmail': parentEmail.trim().toLowerCase(), 'requestId': requestId, 'inviteCode': code, 'inviteExpires': expires, 'staffIds': staffIds, 'buddy': '', 'streak': 0, 'bestStreak': 0, 'lastDay': '', 'createdAt': stamp}),
-        if (code.isNotEmpty) Write.set('childInvites/$code', {'childId': id, 'expires': expires}),
+        Write.set('children/$id', {'centreId': cid, 'centreName': centre?['name'] ?? '', 'name': name.trim(), 'dob': dayKey(dob!), 'level': level, 'parentUid': parentUid, 'parentName': parentName.trim(), 'parentPhone': parentPhone.trim(), 'parentEmail': parentEmail.trim().toLowerCase(), 'requestId': requestId, 'staffIds': staffIds, 'buddy': '', 'streak': 0, 'bestStreak': 0, 'lastDay': '', 'createdAt': stamp}),
       ],
     );
   }
 
-  /// Therapist enrols a family that has not used the app yet; the parent links
-  /// the profile later with the returned code.
-  Future<String> addChildWithParent({required String childName, required DateTime? dob, required String level, required String parentName, required String parentPhone, String parentEmail = '', List<String> staffIds = const []}) async {
+  /// Therapist enrols a family that has not used the app yet. The profile joins
+  /// the parent's account by itself once they confirm the same email address.
+  Future<String> addChildWithParent({required String childName, required DateTime? dob, required String level, required String parentName, required String parentPhone, required String parentEmail, List<String> staffIds = const []}) async {
     final cid = await ownCentre();
     check(Validators.name(parentName));
     check(Validators.phone(parentPhone));
-    if (parentEmail.trim().isNotEmpty) check(Validators.email(parentEmail));
+    check(Validators.email(parentEmail));
     final existing = await store.list('children', where: {'centreId': cid});
-    if (existing.any((c) => sameText(c['name'], childName) && c['parentPhone'] == parentPhone.trim())) {
+    if (existing.any((c) => sameText(c['name'], childName) && (sameText(c['parentEmail'], parentEmail) || c['parentPhone'] == parentPhone.trim()))) {
       throw const AppError('This child is already enrolled.');
     }
-    final (id, code, writes) = await newChild(cid, name: childName, dob: dob, level: level, parentName: parentName, parentPhone: parentPhone, parentEmail: parentEmail, staffIds: staffIds);
+    final (id, writes) = await newChild(cid, name: childName, dob: dob, level: level, parentName: parentName, parentPhone: parentPhone, parentEmail: parentEmail, staffIds: staffIds);
     await store.commit([...writes, audit((await profile())!, 'child_added', id, childName.trim())]);
     await tellStaff(staffIds, childName.trim());
-    return code;
+    return id;
   }
 
-  /// Replaces a lost or expired link code. The old one stops working at once.
-  Future<String> renewCode(String childId) async {
+  /// Corrects the address a profile is waiting for.
+  Future<void> setParentEmail(String childId, String email) async {
     await ownCentre();
+    check(Validators.email(email));
     final child = await careChild(childId);
     if (child['parentUid'] != '') throw const AppError('A parent is already linked to this child.');
-    final code = _code(), expires = _codeExpiry;
-    await store.commit([
-      Write.set('children/$childId', {'inviteCode': code, 'inviteExpires': expires}, merge: true),
-      Write.set('childInvites/$code', {'childId': childId, 'expires': expires}),
-      if ((child['inviteCode'] ?? '') != '') Write.delete('childInvites/${child['inviteCode']}'),
-    ]);
-    return code;
+    await store.set('children/$childId', {'parentEmail': email.trim().toLowerCase()}, merge: true);
   }
 
-  Future<void> claimChild(String code) async {
+  /// Profiles a therapist set up for the signed-in parent's email address.
+  Stream<List<Doc>> childrenForMyEmail() => store.watch('children', where: {'parentUid': '', 'parentEmail': auth.current!.email});
+
+  /// Adds such a profile to the parent's account.
+  Future<void> joinChild(String childId) async {
     await requireRole({'parent'});
-    final c = code.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
-    if (!RegExp(r'^[A-Z0-9]{8}$').hasMatch(c)) throw const AppError('The code has 8 letters and numbers.');
-    final invite = await store.get('childInvites/$c');
-    if (invite == null) throw const AppError('That code is not valid or was already used.');
-    if (((invite['expires'] ?? 0) as num) < now().millisecondsSinceEpoch) throw const AppError('That code has expired. Ask your centre for a new one.');
-    await store.commit([
-      Write.set('children/${invite['childId']}', {'parentUid': uid, 'claimCode': c}, merge: true),
-      Write.delete('childInvites/$c'),
-    ]);
+    if (!auth.current!.verified) throw const AppError('Verify your email first, then try again.');
+    await store.set('children/$childId', {'parentUid': uid}, merge: true);
   }
 
   /// The child, if the signed-in therapist or staff member looks after them.
@@ -117,7 +94,7 @@ mixin ChildOps on RepoCore, NoticeOps, CentreOps {
     }
   }
 
-  /// Deletes the profile with its tasks, reviews, sessions and unused code.
+  /// Deletes the profile with its tasks, reviews and sessions.
   Future<void> removeChild(String childId) async {
     final cid = await ownCentre();
     final child = await careChild(childId);
@@ -128,7 +105,6 @@ mixin ChildOps on RepoCore, NoticeOps, CentreOps {
       for (final s in await store.list('centres/$cid/shifts', where: {'childId': childId})) Write.delete('centres/$cid/shifts/${s['id']}'),
     ]);
     await store.commit([
-      if ((child['inviteCode'] ?? '') != '' && child['parentUid'] == '') Write.delete('childInvites/${child['inviteCode']}'),
       Write.delete('children/$childId'),
       audit((await profile())!, 'child_removed', childId, child['name']),
     ]);

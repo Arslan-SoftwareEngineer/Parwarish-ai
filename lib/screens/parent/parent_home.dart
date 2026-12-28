@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/validators.dart';
 import '../../data/models.dart';
@@ -18,6 +19,32 @@ class ParentHome extends StatefulWidget {
 
 class _ParentHomeState extends State<ParentHome> {
   int _tab = 0;
+  StreamSubscription<List<Doc>>? _waiting;
+
+  /// Profiles already tried, so a refused one is not tried in a loop.
+  final _tried = <String>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _waiting ??= AppScope.of(context).childrenForMyEmail().listen(_join, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    _waiting?.cancel();
+    super.dispose();
+  }
+
+  /// A therapist may have set up the child before the parent signed up. The
+  /// confirmed email address is the proof, so nothing has to be typed.
+  Future<void> _join(List<Doc> found) async {
+    final repo = AppScope.of(context);
+    for (final c in found) {
+      if (!_tried.add(c['id'])) continue;
+      await attempt(() => repo.joinChild(c['id']), success: tr('${c['name']} was added by ${c['centreName']}', '${c['centreName']} نے ${c['name']} کو شامل کر دیا'));
+    }
+  }
 
   Widget _children(List<Doc> children) => PageBody(maxWidth: PageBody.wide, children: [
         HeroPanel(eyebrow: '${tr('Hello', 'سلام')}, ${widget.me['name']}', title: tr('How is today going?', 'آج کا دن کیسا ہے؟'), subtitle: niceDay(AppScope.of(context).today)),
@@ -54,7 +81,7 @@ class _ParentHomeState extends State<ParentHome> {
         items: [
           NavItem(Icons.family_restroom_outlined, Icons.family_restroom_rounded, tr('Children', 'بچے'), () => _children(sorted)),
           NavItem(Icons.insights_outlined, Icons.insights_rounded, tr('Analytics', 'تجزیہ'), () => _Picker(children: sorted, builder: (c) => AnalyticsView(childId: c['id']))),
-          NavItem(Icons.rate_review_outlined, Icons.rate_review_rounded, tr('Review', 'رائے'), () => _Picker(children: sorted, builder: (c) => ReviewList(childId: c['id']))),
+          NavItem(Icons.picture_as_pdf_outlined, Icons.picture_as_pdf_rounded, tr('Reports', 'رپورٹیں'), () => _Picker(children: sorted, builder: (c) => ReportList(childId: c['id']))),
         ],
       );
     });
@@ -83,7 +110,9 @@ class _ChildCard extends StatelessWidget {
     void open() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChildReportScreen(childId: child['id'], name: child['name'])));
     return Live<List<Doc>>(id: child['id'], () => repo.tasks(child['id']), (context, tasks) {
       final p = Progress(tasks.where((t) => t['date'] == repo.today).toList());
+      final last = tasks.where((t) => t['status'] == 'done').fold('', (String d, t) => '${t['date']}'.compareTo(d) > 0 ? '${t['date']}' : d);
       final streak = currentStreak(child, repo.now());
+      final best = bestStreak(child);
       return Panel(
         onTap: open,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -96,13 +125,13 @@ class _ChildCard extends StatelessWidget {
                 Text('${child['centreName']}', style: t.bodySmall),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 6, children: [
-                  Pill(streak == 0 ? tr('No streak yet', 'ابھی سلسلہ نہیں') : tr('$streak-day streak', '$streak دن لگاتار'), tone: Tone.wait, icon: Icons.local_fire_department_rounded),
-                  Pill(p.total == 0 ? tr('Nothing assigned yet', 'ابھی کوئی کام نہیں') : '${p.done}/${p.total} ${tr('done', 'مکمل')}', tone: p.total > 0 && p.done == p.total ? Tone.good : Tone.plain, icon: Icons.task_alt_rounded),
+                  Pill(streak == 0 ? (best == 0 ? tr('No streak yet', 'ابھی سلسلہ نہیں') : tr('Best streak: $best day${best == 1 ? '' : 's'}', 'بہترین سلسلہ: $best دن')) : tr('$streak-day streak', '$streak دن لگاتار'), tone: Tone.wait, icon: Icons.local_fire_department_rounded),
+                  Pill(p.total == 0 ? (last == '' ? tr('Nothing assigned yet', 'ابھی کوئی کام نہیں') : tr('Last active ${shortDay(last)}', 'آخری سرگرمی ${shortDay(last)}')) : '${p.done}/${p.total} ${tr('done', 'مکمل')}', tone: p.total > 0 && p.done == p.total ? Tone.good : Tone.plain, icon: Icons.task_alt_rounded),
                 ]),
               ]),
             ),
             const SizedBox(width: 10),
-            ProgressRing(value: p.ratio, size: 66, child: Text('${(p.ratio * 100).round()}%', style: t.titleMedium)),
+            ProgressRing(value: p.ratio, size: 66, child: Text(p.total == 0 ? '–' : '${(p.ratio * 100).round()}%', style: t.titleMedium)),
           ]),
           const SizedBox(height: 16),
           LayoutBuilder(builder: (context, box) {
@@ -145,7 +174,7 @@ class _PickerState extends State<_Picker> {
   }
 }
 
-/// Send a request to a verified centre, or link a profile with a code.
+/// Send a request to a verified centre.
 class Enrolment extends StatefulWidget {
   const Enrolment({super.key, this.welcome});
   final String? welcome;
@@ -155,7 +184,7 @@ class Enrolment extends StatefulWidget {
 
 class _EnrolmentState extends State<Enrolment> {
   final _form = GlobalKey<FormState>();
-  final _name = TextEditingController(), _notes = TextEditingController(), _code = TextEditingController();
+  final _name = TextEditingController(), _notes = TextEditingController();
   String? _centre, _dobError;
   DateTime? _dob;
 
@@ -163,7 +192,6 @@ class _EnrolmentState extends State<Enrolment> {
   void dispose() {
     _name.dispose();
     _notes.dispose();
-    _code.dispose();
     super.dispose();
   }
 
@@ -212,7 +240,7 @@ class _EnrolmentState extends State<Enrolment> {
   Widget build(BuildContext context) {
     final repo = AppScope.of(context);
     return PageBody(maxWidth: 560, children: [
-      if (widget.welcome != null) HeroPanel(eyebrow: '${tr('Welcome', 'خوش آمدید')}, ${widget.welcome}', title: tr('Let’s connect you with a therapist', 'آئیں آپ کو معالج سے ملائیں'), subtitle: tr('Send a request to a centre, or enter the code they gave you.', 'کسی مرکز کو درخواست بھیجیں، یا ان کا دیا ہوا کوڈ لکھیں۔')),
+      if (widget.welcome != null) HeroPanel(eyebrow: '${tr('Welcome', 'خوش آمدید')}, ${widget.welcome}', title: tr('Let’s connect you with a therapist', 'آئیں آپ کو معالج سے ملائیں'), subtitle: tr('Send a request to a centre. Your child’s profile opens here once the therapist approves it.', 'کسی مرکز کو درخواست بھیجیں۔ معالج کی منظوری کے بعد بچے کا پروفائل یہاں کھل جائے گا۔')),
       Live<List<Doc>>(repo.myRequests, (context, requests) {
         final list = [...requests]..sort((a, b) => '${b['createdAt']}'.compareTo('${a['createdAt']}'));
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -220,15 +248,6 @@ class _EnrolmentState extends State<Enrolment> {
           for (final r in list) _request(r),
         ]);
       }),
-      Section(tr('Have a code from your centre?', 'مرکز سے کوڈ ملا ہے؟')),
-      Panel(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Field(_code, tr('8-character code', 'آٹھ حروف کا کوڈ'), icon: Icons.vpn_key_outlined, maxLength: 9, capital: TextCapitalization.characters),
-          BusyButton(tonal: true, label: tr('Link my child', 'بچہ منسلک کریں'), onPressed: () async {
-            if (await attempt(() => repo.claimChild(_code.text), success: tr('Child linked', 'بچہ منسلک ہو گیا'))) _code.clear();
-          }),
-        ]),
-      ),
       Section(tr('Request a therapist', 'معالج کو درخواست دیں')),
       Live<List<Doc>>(repo.approvedCentres, (context, centres) {
         if (centres.isEmpty) return Notice(tr('No verified centres are available yet. Please check again later.', 'ابھی کوئی تصدیق شدہ مرکز دستیاب نہیں۔ بعد میں دیکھیں۔'), icon: Icons.local_hospital_outlined, tone: Tone.wait);

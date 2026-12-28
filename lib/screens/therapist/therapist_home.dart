@@ -111,7 +111,7 @@ class _Overview extends StatelessWidget {
               (Icons.child_care_rounded, '${kids.length}', staffOnly ? 'Children assigned to you' : 'Children admitted'),
               (Icons.badge_rounded, '$active', 'Staff members'),
               (Icons.event_rounded, '${today.length}', staffOnly ? 'Your sessions today' : 'Sessions today'),
-              if (staffOnly) (Icons.favorite_rounded, '${kids.where((k) => k['level'] == 'Severe').length}', 'Need higher support') else (Icons.inbox_rounded, '$waiting', 'Requests waiting'),
+              if (staffOnly) (Icons.favorite_rounded, '${kids.where((k) => highSupport.contains(k['level'])).length}', 'Need higher support') else (Icons.inbox_rounded, '$waiting', 'Requests waiting'),
             ]),
             TwoColumns(left: [
               const Section('Today’s sessions'),
@@ -124,7 +124,7 @@ class _Overview extends StatelessWidget {
                 if (waiting > 0) PanelRow(leading: const IconTile(Icons.inbox_rounded, color: Brand.coral), title: '$waiting parent request${waiting == 1 ? '' : 's'} waiting', subtitle: 'Approve or decline', onTap: () => go('Requests')),
                 if (active == 0) PanelRow(leading: const IconTile(Icons.person_add_alt_1_rounded), title: 'Invite your first staff member', subtitle: 'They only see children you assign', onTap: () => go('Staff')),
                 if (alone.isNotEmpty) PanelRow(leading: const IconTile(Icons.person_off_outlined, color: Brand.amberDeep), title: '${alone.length} without staff', subtitle: alone.map((k) => k['name']).take(3).join(', '), onTap: () => go('Children')),
-                if (unlinked.isNotEmpty) PanelRow(leading: const IconTile(Icons.link_off_rounded, color: Brand.violet), title: '${unlinked.length} not linked to a parent', subtitle: unlinked.map((k) => k['name']).take(3).join(', '), onTap: () => go('Children')),
+                if (unlinked.isNotEmpty) PanelRow(leading: const IconTile(Icons.link_off_rounded, color: Brand.violet), title: '${unlinked.length} waiting for a parent to sign up', subtitle: unlinked.map((k) => k['name']).take(3).join(', '), onTap: () => go('Children')),
               ] else ...[
                 const Section('Your children'),
                 if (kids.isEmpty) const Notice('No children are assigned to you yet.'),
@@ -186,7 +186,7 @@ class _ChildrenPageState extends State<ChildrenPage> {
               leading: PersonAvatar(k['name'], size: 50),
               title: k['name'],
               subtitle: 'Age ${Validators.ageInYears(parseDay(k['dob']), repo.now())} · ${k['level']} support\nParent: ${k['parentName']}',
-              trailing: k['parentUid'] == '' ? const Pill('Not linked', tone: Tone.wait, icon: Icons.link_off_rounded) : null,
+              trailing: k['parentUid'] == '' ? const Pill('Parent not joined', tone: Tone.wait, icon: Icons.mark_email_unread_outlined) : null,
               onTap: () => openChild(context, k['id'], widget.cid, widget.staffOnly),
             ),
         ]);
